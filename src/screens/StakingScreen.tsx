@@ -132,16 +132,6 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
   const baseAddress = externalWatchAddress ?? internalBaseAddress;
   const stakeAddress = externalStakeAddress ?? internalStakeAddress;
 
-  const updateBaseAddress = (val: string) => {
-    setInternalBaseAddress(val);
-    onChangeWatchAddress?.(val);
-  };
-
-  const updateStakeAddress = (val: string) => {
-    setInternalStakeAddress(val);
-    onChangeStakeAddress?.(val);
-  };
-
   const [stakeKeyHashHex, setStakeKeyHashHex] = useState<string>('');
   const [syncedUtxos, setSyncedUtxos] = useState<UtxoInputItem[]>([]);
   const [syncedProtocolParams, setSyncedProtocolParams] =
@@ -167,6 +157,64 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
   const [submitStatus, setSubmitStatus] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const clearGeneratedTxFlow = () => {
+    setRawTxPayload(null);
+    setSignedTxHex('');
+    setSignedTxHash('');
+    setSubmitStatus('');
+  };
+
+  const updateBaseAddress = (val: string) => {
+    setInternalBaseAddress(val);
+    onChangeWatchAddress?.(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const updateStakeAddress = (val: string) => {
+    setInternalStakeAddress(val);
+    onChangeStakeAddress?.(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const handleStakeKeyHashChange = (val: string) => {
+    setStakeKeyHashHex(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const handleActionModeChange = (mode: StakingActionMode) => {
+    setActionMode(mode);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const handlePoolIdChange = (val: string) => {
+    setPoolIdInput(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const handleWithdrawAdaChange = (val: string) => {
+    setWithdrawAdaInput(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
+  const handleTtlSlotChange = (val: string) => {
+    setTtlSlotInput(val);
+    if (rawTxPayload || signedTxHex) {
+      clearGeneratedTxFlow();
+    }
+  };
+
   const rawQrString = useMemo(() => {
     if (!rawTxPayload) return '';
     return JSON.stringify(rawTxPayload);
@@ -180,6 +228,20 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
   const activeProtocolParams = syncedProtocolParams ?? protocolParams;
   const activeStakingInfo = syncedStakingInfo ?? stakingInfo;
   const activeUtxoList = syncedUtxos.length > 0 ? syncedUtxos : utxos;
+
+  const stakingStateWarning = useMemo(() => {
+    if (!activeStakingInfo) return '';
+    if (actionMode === 'REGISTER' && activeStakingInfo.isRegistered === true) {
+      return 'Lưu ý: Node báo stake key này đã đăng ký; dựng thêm chứng chỉ REGISTER có thể bị từ chối.';
+    }
+    if (actionMode === 'WITHDRAW') {
+      const rewardStr = activeStakingInfo.availableRewardsLovelace ?? '0';
+      if (!/^\d+$/.test(rewardStr) || BigInt(rewardStr) <= 0n) {
+        return 'Lưu ý: Node báo số dư reward khả dụng hiện bằng 0 ADA.';
+      }
+    }
+    return '';
+  }, [activeStakingInfo, actionMode]);
 
   const handleSyncStakingFromNode = async () => {
     try {
@@ -204,6 +266,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
       setSyncedUtxos(fetchedUtxos);
       setSyncedProtocolParams(fetchedParams);
       setTtlSlotInput(String(currentSlot + 7200));
+      clearGeneratedTxFlow();
 
       if (fetchedStaking) {
         setSyncedStakingInfo(fetchedStaking);
@@ -333,9 +396,27 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
       return;
     }
 
+    if (
+      rawTxPayload &&
+      parsedTxHash &&
+      parsedTxHash.trim().toLowerCase() !== rawTxPayload.txBodyHashHex.trim().toLowerCase()
+    ) {
+      Alert.alert(
+        'Tx Hash không khớp Mã QR 1',
+        `Mã QR 2 có hash ${parsedTxHash.slice(
+          0,
+          16
+        )}..., không khớp với Tx Body Hash ${rawTxPayload.txBodyHashHex.slice(
+          0,
+          16
+        )}... của QR 1 hiện tại.`
+      );
+      return;
+    }
+
     setSignedTxHex(parsedSignedHex);
-    setSignedTxHash(parsedTxHash);
-    setSubmitStatus('Đã nhận chữ ký hợp lệ từ Ví Lạnh, sẵn sàng phát sóng.');
+    setSignedTxHash(parsedTxHash || rawTxPayload?.txBodyHashHex || '');
+    setSubmitStatus('Đã nhận chữ ký khớp với QR 1, sẵn sàng phát sóng.');
   };
 
   const handleScanSignedQr = () => {
@@ -413,7 +494,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         <TextInput
           style={styles.input}
           value={stakeKeyHashHex}
-          onChangeText={setStakeKeyHashHex}
+          onChangeText={handleStakeKeyHashChange}
           placeholder="28-byte hex (56 ký tự)"
           placeholderTextColor="#777"
           autoCapitalize="none"
@@ -460,7 +541,12 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
             <TextInput
               style={[styles.input, styles.multilineInput]}
               value={manualUtxoJson}
-              onChangeText={setManualUtxoJson}
+              onChangeText={(val) => {
+                setManualUtxoJson(val);
+                if (rawTxPayload || signedTxHex) {
+                  clearGeneratedTxFlow();
+                }
+              }}
               multiline
               placeholder='[{"txHashHex":"...","index":0,"address":"addr...","coinLovelace":"10000000"}]'
               placeholderTextColor="#777"
@@ -476,23 +562,27 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         <View style={styles.row}>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'REGISTER' && styles.btnModeActive]}
-            onPress={() => setActionMode('REGISTER')}
+            onPress={() => handleActionModeChange('REGISTER')}
           >
             <Text style={styles.btnText}>Đăng ký Key</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'DELEGATE' && styles.btnModeActive]}
-            onPress={() => setActionMode('DELEGATE')}
+            onPress={() => handleActionModeChange('DELEGATE')}
           >
             <Text style={styles.btnText}>Ủy thác / Đổi Pool</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'WITHDRAW' && styles.btnModeActive]}
-            onPress={() => setActionMode('WITHDRAW')}
+            onPress={() => handleActionModeChange('WITHDRAW')}
           >
             <Text style={styles.btnText}>Rút Reward</Text>
           </TouchableOpacity>
         </View>
+
+        {stakingStateWarning ? (
+          <Text style={styles.statusText}>{stakingStateWarning}</Text>
+        ) : null}
 
         {actionMode === 'DELEGATE' && (
           <>
@@ -500,7 +590,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
             <TextInput
               style={styles.input}
               value={poolIdInput}
-              onChangeText={setPoolIdInput}
+              onChangeText={handlePoolIdChange}
               placeholder="pool1..."
               placeholderTextColor="#777"
               autoCapitalize="none"
@@ -521,7 +611,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
             <TextInput
               style={styles.input}
               value={withdrawAdaInput}
-              onChangeText={setWithdrawAdaInput}
+              onChangeText={handleWithdrawAdaChange}
               keyboardType="decimal-pad"
               placeholder="Ví dụ: 12.5"
               placeholderTextColor="#777"
@@ -533,7 +623,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         <TextInput
           style={styles.input}
           value={ttlSlotInput}
-          onChangeText={setTtlSlotInput}
+          onChangeText={handleTtlSlotChange}
           keyboardType="number-pad"
           placeholder="99999999"
           placeholderTextColor="#777"
