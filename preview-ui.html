@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vi_Cardano — UI Preview</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #020617; color: #f8fafc; display: flex; justify-content: center; padding: 20px; }
+    .phone { width: 100%; max-width: 440px; background: #0f172a; border: 1px solid #334155; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: #0f172a; border-bottom: 1px solid #1e293b; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    button { cursor: pointer; border: 1px solid #475569; background: #334155; color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; }
+    .role-cold.active { background: #1d4ed8; border-color: #93c5fd; }
+    .role-hot.active { background: #b45309; border-color: #fcd34d; }
+    .net-btn.active { background: #0f766e; border-color: #5eead4; }
+    .subtab { background: #111827; padding: 8px 12px; border-bottom: 1px solid #1f2937; display: flex; gap: 6px; align-items: center; }
+    .subtab button.active { background: #0369a1; border-color: #7dd3fc; }
+    .body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    h1 { margin: 0; font-size: 19px; }
+    .sub { margin: 0; font-size: 12px; color: #94a3b8; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    label { font-size: 12px; color: #cbd5e1; }
+    input { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+    .infobox { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 12px; color: #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; padding: 10px; width: 100%; }
+    .btn-send { background: #16a34a; border-color: #4ade80; padding: 10px; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="topbar">
+      <div class="row">
+        <button id="btnCold" class="role-cold" onclick="setRole('COLD')">Ví Lạnh (Offline)</button>
+        <button id="btnHot" class="role-hot active" onclick="setRole('HOT')">Ví Nóng (Online)</button>
+      </div>
+      <div class="row">
+        <button id="btnMainnet" class="net-btn" onclick="setNet('MAINNET')">Mainnet</button>
+        <button id="btnTestnet" class="net-btn active" onclick="setNet('TESTNET')">Testnet</button>
+      </div>
+    </div>
+
+    <div id="subtabBar" class="subtab">
+      <button id="tabTransfer" onclick="setTab('TRANSFER')">Chuyển ADA / Tx</button>
+      <button id="tabStaking" class="active" onclick="setTab('STAKING')">Staking & Pool</button>
+    </div>
+
+    <div id="screenView" class="body"></div>
+  </div>
+
+  <script>
+    let state = { role: 'HOT', net: 'TESTNET', tab: 'STAKING', mode: 'DEREGISTER' };
+
+    function setRole(r) {
+      state.role = r;
+      document.getElementById('btnCold').classList.toggle('active', r === 'COLD');
+      document.getElementById('btnHot').classList.toggle('active', r === 'HOT');
+      document.getElementById('subtabBar').style.display = r === 'HOT' ? 'flex' : 'none';
+      render();
+    }
+    function setNet(n) {
+      state.net = n;
+      document.getElementById('btnMainnet').classList.toggle('active', n === 'MAINNET');
+      document.getElementById('btnTestnet').classList.toggle('active', n === 'TESTNET');
+      render();
+    }
+    function setTab(t) {
+      state.tab = t;
+      document.getElementById('tabTransfer').classList.toggle('active', t === 'TRANSFER');
+      document.getElementById('tabStaking').classList.toggle('active', t === 'STAKING');
+      render();
+    }
+    function setMode(m) { state.mode = m; render(); }
+
+    function render() {
+      const el = document.getElementById('screenView');
+      if (state.role === 'COLD') {
+        el.innerHTML = `
+          <h1>Ví Lạnh Ngoại Tuyến (Cold Wallet)</h1>
+          <p class="sub">Mạng: ${state.net} • Ký QR 1 (CARDANO_RAW_TX) → Xuất QR 2</p>
+          <div class="card">
+            <div class="card-title">1. Seed Phrase & Nhánh CIP-1852</div>
+            <label>Cụm từ khôi phục (chỉ dùng khi đã ngắt mạng)</label>
+            <input type="password" placeholder="Nhập seed phrase trên thiết bị offline..." />
+          </div>
+          <div class="card">
+            <div class="card-title">2. Soi Chứng Chỉ & Ký Ngoại Tuyến</div>
+            <div class="infobox">
+              <div>• Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví</div>
+              <div>• Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.</div>
+            </div>
+            <button class="btn-primary" onclick="alert('Demo UI: witnessCount = 2, tự xóa seed sau khi ký')">Ký Giao Dịch Ngoại Tuyến</button>
+          </div>`;
+        return;
+      }
+
+      if (state.tab === 'TRANSFER') {
+        el.innerHTML = `
+          <h1>Chuyển ADA & Dựng Raw Tx</h1>
+          <p class="sub">Mạng: ${state.net}</p>
+          <div class="card">
+            <div class="card-title">Thông Tin Giao Dịch</div>
+            <label>Địa chỉ nhận</label>
+            <input value="addr_test1qpex258wpz2m5eeww62zq8lmemjn5yj3fst2n8q2p66xcpfzj6ehuw0yjtpwyqrt3xstq0efkv5ft2q6ugr66fnczmxsxe8ule" />
+          </div>`;
+        return;
+      }
+
+      el.innerHTML = `
+        <h1>Staking & Ủy Thác Pool (Ví Nóng)</h1>
+        <p class="sub">Mạng: ${state.net} • Tạo Raw Tx staking qua QR cho Ví Lạnh ký</p>
+        <div class="card">
+          <div class="card-title">1. Thông Tin Ví & Trạng Thái Staking</div>
+          <label>Base Address</label>
+          <input value="addr_test1qpex258wpz2m5eeww62zq8lmemjn5yj3fst2n8q2p66xcpfzj6ehuw0yjtpwyqrt3xstq0efkv5ft2q6ugr66fnczmxsxe8ule" />
+          <label>Stake / Reward Address</label>
+          <input value="stake_test1uq3fdvm788jf9shzqp4cng9s8u5mx2y44qdwypadyeupdnglvcypk" />
+          <label>Stake Key Hash</label>
+          <input value="2296b37e39e492c2e2006b89a0b03f29b32895a81ae207ad267816cd" />
+        </div>
+        <div class="card">
+          <div class="card-title">2. Dựng Giao Dịch Staking & Xuất Mã QR 1</div>
+          <div class="row">
+            <button onclick="setMode('REGISTER')">Đăng ký Key</button>
+            <button onclick="setMode('DELEGATE')">Ủy thác / Đổi Pool</button>
+            <button onclick="setMode('WITHDRAW')">Rút Reward</button>
+            <button style="${state.mode==='DEREGISTER'?'background:#0369a1;border-color:#7dd3fc':''}" onclick="setMode('DEREGISTER')">Hủy đăng ký Key</button>
+          </div>
+          ${state.mode === 'DEREGISTER' ? `
+          <div class="infobox">
+            <div>• Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví</div>
+            <div>• Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.</div>
+          </div>` : ''}
+          <button class="btn-primary" onclick="alert('Demo UI: Tạo Raw Tx DEREGISTER & QR 1')">Tạo Raw Tx Staking & Xuất Mã QR 1</button>
+        </div>
+        <div class="card">
+          <div class="card-title">3. Quét Mã QR 2 (Signed Tx) & Phát Sóng</div>
+          <button class="btn-send" onclick="alert('Demo UI: Sẵn sàng phát sóng lên ${state.net}')">Phát Sóng Giao Dịch Staking</button>
+        </div>`;
+    }
+    render();
+  </script>
+</body>
+</html>

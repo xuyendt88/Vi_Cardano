@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Vi_Cardano Watch-Only (Hot Extension)",
+  "version": "0.1.0",
+  "description": "Watch-only Cardano Hot Wallet extension for air-gapped QR signing with Vi_Cardano Cold Wallet (zero private keys stored).",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.koios.rest/*",
+    "https://preprod.koios.rest/*",
+    "https://submit-api.preprod.world.dev.cardano.org/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_title": "Vi_Cardano Watch-Only",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "dist/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "dist/contentScript.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "dist/injected.js"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none';"
+  }
+}

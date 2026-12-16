@@ -1,0 +1,15 @@
+﻿node_modules/
+_test_build/
+/dist/
+/build/
+coverage/
+.env
+.env.*
+!.env.example
+qr*.json
+*.pem
+*.jks
+*.keystore
+*.log
+.DS_Store
+Thumbs.db

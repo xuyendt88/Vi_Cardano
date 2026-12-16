@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vi Cardano - Staking & Cold Wallet Harness</title>
+    <script>
+      window.global = globalThis;
+      window.process = window.process || { env: {} };
+      window.addEventListener('error', function (e) {
+        var root = document.getElementById('root');
+        if (root && !root.dataset.mounted) {
+          root.innerHTML =
+            '<pre style="color:#fca5a5;padding:16px;white-space:pre-wrap;font-family:monospace;">RUNTIME ERROR: ' +
+            (e.message || (e.error && e.error.message) || String(e.error)) +
+            '</pre>';
+        }
+      });
+    </script>
+  </head>
+  <body style="margin:0;background:#020617;">
+    <div id="root"></div>
+    <script src="./bundle.js"></script>
+  </body>
+</html>
