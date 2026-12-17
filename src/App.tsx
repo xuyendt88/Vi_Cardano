@@ -11,6 +11,7 @@ import { resolveAppBuildVariant } from './config/appVariant';
 import { ColdApp } from './ColdApp';
 import { HotApp } from './HotApp';
 import { QrMatrixRenderProps } from './components/QRDisplay';
+import { tr, useWalletLanguage } from './i18n/walletI18n';
 
 export type DeviceRoleMode = 'COLD_WALLET' | 'HOT_WALLET';
 
@@ -22,6 +23,7 @@ export default function App() {
   const buildVariant = resolveAppBuildVariant();
   const [roleMode, setRoleMode] = useState<DeviceRoleMode>('COLD_WALLET');
   const [network, setNetwork] = useState<CardanoNetwork>('mainnet');
+  const [lang, setLang] = useWalletLanguage();
 
   if (buildVariant === 'COLD_ONLY') {
     return <ColdApp renderQrMatrix={QR_MATRIX_RENDERER} />;
@@ -35,7 +37,11 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.devWarningBar}>
         <Text style={styles.devWarningText}>
-          CHẾ ĐỘ KIỂM THỬ DEV_DUAL — Bản production Ví Lạnh phải build từ ColdApp.tsx
+          {tr(
+            lang,
+            'CHẾ ĐỘ KIỂM THỬ DEV_DUAL — Bản production Ví Lạnh phải build từ ColdApp.tsx',
+            'DEV_DUAL TEST MODE — Production Cold Wallet must be built from ColdApp.tsx'
+          )}
         </Text>
       </View>
 
@@ -48,7 +54,9 @@ export default function App() {
             ]}
             onPress={() => setRoleMode('COLD_WALLET')}
           >
-            <Text style={styles.btnText}>Ví Lạnh (Offline)</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Ví Lạnh (Offline)', 'Cold Wallet (Offline)')}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[
@@ -57,7 +65,9 @@ export default function App() {
             ]}
             onPress={() => setRoleMode('HOT_WALLET')}
           >
-            <Text style={styles.btnText}>Ví Nóng (Online)</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Ví Nóng (Online)', 'Hot Wallet (Online)')}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -73,6 +83,18 @@ export default function App() {
             onPress={() => setNetwork('testnet')}
           >
             <Text style={styles.smallBtnText}>Testnet</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.netBtn, lang === 'vi' && styles.netBtnActive]}
+            onPress={() => setLang('vi')}
+          >
+            <Text style={styles.smallBtnText}>VI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.netBtn, lang === 'en' && styles.netBtnActive]}
+            onPress={() => setLang('en')}
+          >
+            <Text style={styles.smallBtnText}>EN</Text>
           </TouchableOpacity>
         </View>
       </View>

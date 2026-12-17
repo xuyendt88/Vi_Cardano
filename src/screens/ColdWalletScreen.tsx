@@ -12,7 +12,7 @@ import {
   DerivedAccountKeys,
   deriveAccountKeys,
   exportAccountPublicKey,
-  generateSeedPhrase,
+  generateSeedPhraseWithUserEntropy,
   isValidBip39Word,
   isValidSeedPhrase,
   mnemonicToRootKey,
@@ -39,8 +39,9 @@ import { assertAirgappedOrThrow } from '../security/networkGuard';
 import { validateScannedQrData } from '../security/qrValidator';
 import { AddressHighlight } from '../components/AddressHighlight';
 import { copyWithAutoClear } from '../security/clipboardHygiene';
+import { localizeNotice, tr, useWalletLanguage } from '../i18n/walletI18n';
 
-type SeedStrength = 128 | 256;
+type SeedStrength = 128 | 160 | 256;
 
 interface ColdWalletScreenProps {
   network?: CardanoNetwork;
@@ -76,15 +77,17 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
   onRenderSignedQr,
   onRenderXpubQr,
 }) => {
+  const [lang] = useWalletLanguage();
   const [strength, setStrength] = useState<SeedStrength>(256);
   const [accountIndexInput, setAccountIndexInput] = useState<string>('0');
   const [addressIndexInput, setAddressIndexInput] = useState<string>('0');
   const [seedWords, setSeedWords] = useState<string[]>([]);
   const [wordQuery, setWordQuery] = useState<string>('');
   const [quickImportText, setQuickImportText] = useState<string>('');
+  const [userEntropyInput, setUserEntropyInput] = useState<string>('');
   const [seedVisible, setSeedVisible] = useState<boolean>(false);
 
-  const expectedWordCount = strength === 128 ? 12 : 24;
+  const expectedWordCount = strength === 128 ? 12 : strength === 160 ? 15 : 24;
   const wordSuggestions = useMemo(() => suggestBip39Words(wordQuery, 6), [wordQuery]);
 
   const wipeSeedFromMemory = () => {
@@ -198,10 +201,14 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
     try {
       setIsBusy(true);
       await assertAirgappedOrThrow();
-      const freshMnemonic = generateSeedPhrase(strength);
+      const freshMnemonic = generateSeedPhraseWithUserEntropy(
+        strength,
+        userEntropyInput.trim() || undefined
+      );
       setSeedWords(freshMnemonic.split(' '));
       setWordQuery('');
       setQuickImportText('');
+      setUserEntropyInput('');
       // Mặc định luôn che seed sau khi sinh để tránh lộ qua màn hình/camera
       setSeedVisible(false);
       setPublicAddresses(null);
@@ -233,19 +240,26 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
       .split(/\s+/)
       .filter(Boolean);
     setQuickImportText('');
-    if (words.length !== 12 && words.length !== 24) {
+    if (words.length !== 12 && words.length !== 15 && words.length !== 24) {
       Alert.alert(
-        'Seed chưa đủ 12 hoặc 24 từ',
-        `Nhận được ${words.length} từ. Nếu nhập từng từ hãy dùng Bàn phím BIP-39 bên trên.`
+        tr(lang, 'Seed chưa đủ 12, 15 hoặc 24 từ', 'Seed must have 12, 15, or 24 words'),
+        tr(
+          lang,
+          `Nhận được ${words.length} từ. Nếu nhập từng từ hãy dùng Bàn phím BIP-39 bên trên.`,
+          `Received ${words.length} words. Use the BIP-39 picker above for word-by-word entry.`
+        )
       );
       return;
     }
     const candidate = words.join(' ');
     if (!isValidSeedPhrase(candidate)) {
-      Alert.alert('Seed không hợp lệ', 'Checksum hoặc từ điển BIP-39 không đúng.');
+      Alert.alert(
+        tr(lang, 'Seed không hợp lệ', 'Invalid Seed Phrase'),
+        tr(lang, 'Checksum hoặc từ điển BIP-39 không đúng.', 'Invalid BIP-39 checksum or wordlist.')
+      );
       return;
     }
-    setStrength(words.length === 12 ? 128 : 256);
+    setStrength(words.length === 12 ? 128 : words.length === 15 ? 160 : 256);
     setSeedWords(words);
     setSeedVisible(false);
   };
@@ -541,14 +555,19 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Ví Lạnh Cardano (Air-gapped)</Text>
+      <Text style={styles.title}>
+        {tr(lang, 'Ví Lạnh Cardano (Air-gapped)', 'Cardano Cold Wallet (Air-gapped)')}
+      </Text>
       <Text style={styles.subtitle}>
-        Mạng: {network.toUpperCase()} • Ký ngoại tuyến & trao đổi dữ liệu qua mã QR
+        {tr(lang, 'Mạng:', 'Network:')} {network.toUpperCase()} •{' '}
+        {tr(lang, 'Ký ngoại tuyến & trao đổi dữ liệu qua mã QR', 'Offline signing & QR data exchange')}
       </Text>
 
       {/* Khối 1: Seed Phrase & Account CIP-1852 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>1. Seed Phrase & Nhánh CIP-1852</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '1. Seed Phrase & Nhánh CIP-1852', '1. Seed Phrase & CIP-1852 Derivation')}
+        </Text>
 
         <View style={styles.row}>
           <TouchableOpacity
@@ -556,23 +575,56 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             onPress={() => setStrength(128)}
             disabled={isBusy}
           >
-            <Text style={styles.btnText}>12 từ</Text>
+            <Text style={styles.btnText}>{tr(lang, '12 từ', '12 words')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.btnSecondary, strength === 160 && styles.btnActive]}
+            onPress={() => setStrength(160)}
+            disabled={isBusy}
+          >
+            <Text style={styles.btnText}>{tr(lang, '15 từ', '15 words')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnSecondary, strength === 256 && styles.btnActive]}
             onPress={() => setStrength(256)}
             disabled={isBusy}
           >
-            <Text style={styles.btnText}>24 từ</Text>
+            <Text style={styles.btnText}>{tr(lang, '24 từ', '24 words')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.btnPrimary}
             onPress={handleGenerateNewSeed}
             disabled={isBusy}
           >
-            <Text style={styles.btnText}>Sinh Seed mới</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Sinh Seed mới', 'Generate Seed')}</Text>
           </TouchableOpacity>
         </View>
+
+        <Text style={styles.label}>
+          {tr(
+            lang,
+            'Trộn Entropy Kép (tùy chọn chống lỗi RNG — gõ >= 8 ký tự ngẫu nhiên / kết quả xúc xắc):',
+            'Double-Entropy Mixing (optional PRNG guard — enter >= 8 random chars / dice rolls):'
+          )}
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={userEntropyInput}
+          onChangeText={setUserEntropyInput}
+          multiline={false}
+          secureTextEntry
+          autoCorrect={false}
+          autoCapitalize="none"
+          spellCheck={false}
+          autoComplete="off"
+          contextMenuHidden
+          placeholder={tr(
+            lang,
+            'Để trống = dùng CSPRNG máy; hoặc gõ ngẫu nhiên VD: 63154298kQx!',
+            'Leave blank = OS CSPRNG; or type random chars e.g. 63154298kQx!'
+          )}
+          placeholderTextColor="#777"
+        />
 
         <Text style={styles.label}>Account Index (CIP-1852: 0, 1, 2...)</Text>
         <TextInput
@@ -595,7 +647,11 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
         />
 
         <Text style={styles.label}>
-          Bàn phím BIP-39 nội bộ (đã nạp {seedWords.length}/{expectedWordCount} từ — tự xóa sau 3 phút)
+          {tr(
+            lang,
+            `Bàn phím BIP-39 nội bộ (đã nạp ${seedWords.length}/${expectedWordCount} từ — tự xóa sau 3 phút)`,
+            `Built-in BIP-39 word picker (${seedWords.length}/${expectedWordCount} words — auto-wiped in 3m)`
+          )}
         </Text>
         <View style={styles.row}>
           <TextInput
@@ -615,7 +671,11 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             spellCheck={false}
             autoComplete="off"
             contextMenuHidden
-            placeholder="Gõ 2–4 ký tự đầu của từ BIP-39 rồi chạm gợi ý..."
+            placeholder={tr(
+              lang,
+              'Gõ 2–4 ký tự đầu của từ BIP-39 rồi chạm gợi ý...',
+              'Type 2–4 leading chars of a BIP-39 word then tap suggestion...'
+            )}
             placeholderTextColor="#777"
           />
           <TouchableOpacity
@@ -625,7 +685,7 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             }
             disabled={seedWords.length === 0}
           >
-            <Text style={styles.btnText}>Xóa 1 từ</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Xóa 1 từ', 'Backspace')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -643,7 +703,13 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
           </View>
         )}
 
-        <Text style={styles.label}>Hoặc nạp nhanh 1 dòng (secureTextEntry thật, tự xóa ngay):</Text>
+        <Text style={styles.label}>
+          {tr(
+            lang,
+            'Hoặc nạp nhanh 1 dòng (secureTextEntry thật, tự xóa ngay):',
+            'Or quick masked import (native secureTextEntry, cleared immediately):'
+          )}
+        </Text>
         <View style={styles.row}>
           <TextInput
             style={[styles.input, { flex: 1 }]}
@@ -656,20 +722,27 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             spellCheck={false}
             autoComplete="off"
             contextMenuHidden
-            placeholder="Dán 12/24 từ (luôn che dấu chấm) rồi bấm Nạp..."
+            placeholder={tr(
+              lang,
+              'Dán 12/15/24 từ (luôn che dấu chấm) rồi bấm Nạp...',
+              'Paste 12/15/24 words (masked) then tap Import...'
+            )}
             placeholderTextColor="#777"
           />
           <TouchableOpacity style={styles.btnPrimary} onPress={handleApplyQuickImport}>
-            <Text style={styles.btnText}>Nạp &amp; Che</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Nạp & Che', 'Import & Mask')}</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.infoBox}>
           {seedWords.length === 0 ? (
-            <Text style={styles.infoText}>Chưa có từ khóa Seed nào trong bộ nhớ.</Text>
+            <Text style={styles.infoText}>
+              {tr(lang, 'Chưa có từ khóa Seed nào trong bộ nhớ.', 'No seed words loaded in RAM.')}
+            </Text>
           ) : !seedVisible ? (
             <Text style={styles.infoText}>
-              {seedWords.map(() => '••••').join(' ')} ({seedWords.length} từ đang được che an toàn)
+              {seedWords.map(() => '••••').join(' ')} ({seedWords.length}{' '}
+              {tr(lang, 'từ đang được che an toàn', 'words safely masked')})
             </Text>
           ) : (
             <View style={styles.row}>
@@ -688,28 +761,32 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             onPress={() => setSeedVisible((prev) => !prev)}
             disabled={seedWords.length === 0}
           >
-            <Text style={styles.btnText}>{seedVisible ? 'Ẩn Seed' : 'Hiện Seed'}</Text>
+            <Text style={styles.btnText}>
+              {seedVisible ? tr(lang, 'Ẩn Seed', 'Hide Seed') : tr(lang, 'Hiện Seed', 'Reveal Seed')}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.btnSecondary}
             onPress={wipeSeedFromMemory}
             disabled={seedWords.length === 0}
           >
-            <Text style={styles.btnText}>Xóa Seed khỏi RAM</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Xóa Seed khỏi RAM', 'Wipe Seed RAM')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.btnPrimary}
             onPress={handleDerivePublicAddressesOnly}
             disabled={isBusy}
           >
-            <Text style={styles.btnText}>Lấy địa chỉ công khai</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Lấy địa chỉ công khai', 'Derive Public Addresses')}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {publicAddresses && (
           <View style={styles.infoBox}>
             <AddressHighlight
-              label="Base Addr (đối chiếu 6 ký tự đầu/cuối):"
+              label={tr(lang, 'Base Addr (đối chiếu 6 ký tự đầu/cuối):', 'Base Addr (verify first/last 6 chars):')}
               address={publicAddresses.baseAddress}
             />
             <Text style={styles.infoText} selectable>
@@ -724,7 +801,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                 onPress={() => setShowXpubQr((prev) => !prev)}
               >
                 <Text style={styles.btnText}>
-                  {showXpubQr ? 'Ẩn mã QR Account xPub' : 'Hiện mã QR Account xPub (cho Ví Nóng)'}
+                  {showXpubQr
+                    ? tr(lang, 'Ẩn mã QR Account xPub', 'Hide Account xPub QR')
+                    : tr(lang, 'Hiện mã QR Account xPub (cho Ví Nóng)', 'Show Account xPub QR (for Hot Wallet)')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -734,7 +813,7 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                 <Text style={styles.btnText}>Copy xPub (60s)</Text>
               </TouchableOpacity>
             </View>
-            {clipboardNotice ? <Text style={styles.warnText}>{clipboardNotice}</Text> : null}
+            {clipboardNotice ? <Text style={styles.warnText}>{localizeNotice(lang, clipboardNotice)}</Text> : null}
             {showXpubQr && (
               onRenderXpubQr ? (
                 <View style={styles.qrSlot}>{onRenderXpubQr(xpubQrJson)}</View>
@@ -750,7 +829,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
 
       {/* Khối 2: Nhận Mã QR 1 (Raw Tx) & Kiểm tra trực quan */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>2. Quét Mã QR 1 (Raw Tx từ Ví Nóng)</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '2. Quét Mã QR 1 (Raw Tx từ Ví Nóng)', '2. Scan QR 1 (Raw Tx from Hot Wallet)')}
+        </Text>
 
         {onOpenQrScanner ? (
           <TouchableOpacity
@@ -758,7 +839,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
             onPress={handleScanRawQr}
             disabled={isBusy}
           >
-            <Text style={styles.btnText}>Mở Camera Quét Mã QR 1</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Mở Camera Quét Mã QR 1', 'Open Camera to Scan QR 1')}
+            </Text>
           </TouchableOpacity>
         ) : (
           <>
@@ -767,7 +850,11 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
               value={qrInputText}
               onChangeText={setQrInputText}
               multiline
-              placeholder="Dán nội dung JSON CARDANO_RAW_TX hoặc rawTxHex để kiểm thử..."
+              placeholder={tr(
+                lang,
+                'Dán nội dung JSON CARDANO_RAW_TX hoặc rawTxHex để kiểm thử...',
+                'Paste CARDANO_RAW_TX JSON or rawTxHex for offline inspection...'
+              )}
               placeholderTextColor="#777"
             />
             <TouchableOpacity
@@ -775,20 +862,24 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
               onPress={handleScanRawQr}
               disabled={isBusy}
             >
-              <Text style={styles.btnText}>Kiểm tra & Giải mã Raw Tx</Text>
+              <Text style={styles.btnText}>
+                {tr(lang, 'Kiểm tra & Giải mã Raw Tx', 'Inspect & Decode Raw Tx')}
+              </Text>
             </TouchableOpacity>
           </>
         )}
 
         {txSummary && (
           <View style={styles.infoBox}>
-            <Text style={styles.sectionMini}>Xác thực thông tin giao dịch:</Text>
-            <Text style={styles.infoText}>
-              Mạng CBOR: {(txSummary.inferredNetwork ?? network).toUpperCase()} • Inputs:{' '}
-              {txSummary.inputCount} • Change về ví: {txSummary.changeOutputs.length}
+            <Text style={styles.sectionMini}>
+              {tr(lang, 'Xác thực thông tin giao dịch:', 'Verify Transaction Details:')}
             </Text>
             <Text style={styles.infoText}>
-              Đường dẫn ký (CIP-1852):{' '}
+              {tr(lang, 'Mạng CBOR:', 'CBOR Network:')} {(txSummary.inferredNetwork ?? network).toUpperCase()} • Inputs:{' '}
+              {txSummary.inputCount} • {tr(lang, 'Change về ví:', 'Change outputs:')} {txSummary.changeOutputs.length}
+            </Text>
+            <Text style={styles.infoText}>
+              {tr(lang, 'Đường dẫn ký (CIP-1852):', 'Signing Paths (CIP-1852):')}{' '}
               {qrWitnessPaths.length > 0
                 ? qrWitnessPaths
                     .map(
@@ -796,20 +887,24 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                         `m/1852'/1815'/${parsedAccountIndex ?? 0}'/${p.role}/${p.addressIndex}`
                     )
                     .join(', ')
-                : `Mặc định (${parsedAddressIndex ?? 0})${
+                : `${tr(lang, 'Mặc định', 'Default')} (${parsedAddressIndex ?? 0})${
                     stakingSummary?.requiresStakingKeyWitness ? ' + Staking (2/0)' : ''
                   }`}
             </Text>
             {txSummary.outputs.length === 0 ? (
               <Text style={styles.infoText}>
-                - Không có output gửi ra địa chỉ bên ngoài (chỉ trả change / staking).
+                {tr(
+                  lang,
+                  '- Không có output gửi ra địa chỉ bên ngoài (chỉ trả change / staking).',
+                  '- No external recipient outputs (change / staking only).'
+                )}
               </Text>
             ) : (
               txSummary.outputs.map(
                 (out: RawTxSummary['outputs'][number], idx: number) => (
                   <View key={`${out.address}-${idx}`} style={styles.outputItem}>
                     <Text style={styles.infoText}>
-                      - Gửi {out.adaAmount} ADA tới:
+                      - {tr(lang, 'Gửi', 'Send')} {out.adaAmount} ADA {tr(lang, 'tới:', 'to:')}
                     </Text>
                     <AddressHighlight address={out.address} />
                     {out.assets.map((asset, aIdx) => (
@@ -826,7 +921,7 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
               )
             )}
             <Text style={styles.infoText}>
-              Phí giao dịch: {lovelaceToAdaDisplay(txSummary.feeLovelace)} ADA
+              {tr(lang, 'Phí giao dịch:', 'Transaction Fee:')} {lovelaceToAdaDisplay(txSummary.feeLovelace)} ADA
             </Text>
             <Text style={styles.infoText}>
               TTL Slot: {txSummary.ttlSlot ?? 'N/A'}
@@ -837,10 +932,12 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
 
             {txSummary.securityWarnings.length > 0 && (
               <View style={styles.warnBox}>
-                <Text style={styles.warnTitle}>Cảnh báo bảo mật giao dịch:</Text>
+                <Text style={styles.warnTitle}>
+                  {tr(lang, 'Cảnh báo bảo mật giao dịch:', 'Transaction Security Warnings:')}
+                </Text>
                 {txSummary.securityWarnings.map((warn, wIdx) => (
                   <Text key={`warn-${wIdx}`} style={styles.warnText}>
-                    • {warn}
+                    • {localizeNotice(lang, warn)}
                   </Text>
                 ))}
               </View>
@@ -848,10 +945,12 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
 
             {blockingIssues.length > 0 && (
               <View style={styles.blockBox}>
-                <Text style={styles.blockTitle}>CHẶN KÝ (Rủi ro Blind Signing):</Text>
+                <Text style={styles.blockTitle}>
+                  {tr(lang, 'CHẶN KÝ (Rủi ro Blind Signing):', 'SIGNING BLOCKED (Blind-Signing Risk):')}
+                </Text>
                 {blockingIssues.map((issue, bIdx) => (
                   <Text key={`block-${bIdx}`} style={styles.blockText}>
-                    • {issue}
+                    • {localizeNotice(lang, issue)}
                   </Text>
                 ))}
               </View>
@@ -862,7 +961,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                 stakingSummary.unsupportedCertificates.length > 0 ||
                 stakingSummary.withdrawals.length > 0) && (
                 <View style={styles.stakingBox}>
-                  <Text style={styles.sectionMini}>Chi tiết Staking / Reward:</Text>
+                  <Text style={styles.sectionMini}>
+                    {tr(lang, 'Chi tiết Staking / Reward:', 'Staking / Reward Details:')}
+                  </Text>
                   {stakingSummary.certificates.map(
                     (cert: StakingInspectionResult['certificates'][number], idx: number) => (
                       <React.Fragment key={`${cert.type}-${idx}`}>
@@ -872,9 +973,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                           {cert.type === 'VOTE_DELEGATION'
                             ? ` | DRep: ${
                                 cert.drepTargetType === 'ABSTAIN'
-                                  ? 'ABSTAIN (Không bỏ phiếu — mở khóa rút Reward)'
+                                  ? tr(lang, 'ABSTAIN (Không bỏ phiếu — mở khóa rút Reward)', 'ABSTAIN (Enables reward withdrawal)')
                                   : cert.drepTargetType === 'NO_CONFIDENCE'
-                                  ? 'NO_CONFIDENCE (Bất tín nhiệm)'
+                                  ? tr(lang, 'NO_CONFIDENCE (Bất tín nhiệm)', 'NO_CONFIDENCE')
                                   : cert.drepBech32 ?? cert.drepHashHex ?? ''
                               }`
                             : ''}
@@ -882,10 +983,18 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                         {/deregister|unregister/i.test(String(cert.type || '')) ? (
                           <>
                             <Text style={styles.infoText}>
-                              ↳ Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví
+                              ↳ {tr(
+                                lang,
+                                'Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví',
+                                'Stake Key Deregistration: refunds ~2 ADA key deposit'
+                              )}
                             </Text>
                             <Text style={styles.infoText}>
-                              ↳ Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.
+                              ↳ {tr(
+                                lang,
+                                'Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.',
+                                'Note: Withdraw any remaining rewards before deregistering your stake key.'
+                              )}
                             </Text>
                           </>
                         ) : null}
@@ -894,20 +1003,22 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
                   )}
                   {stakingSummary.unsupportedCertificates.map((uCert, uIdx) => (
                     <Text key={`ucert-${uIdx}`} style={styles.blockText}>
-                      - Cert chưa hỗ trợ: {uCert.label} (kind={uCert.kind})
+                      - {tr(lang, 'Cert chưa hỗ trợ:', 'Unsupported cert:')} {uCert.label} (kind={uCert.kind})
                     </Text>
                   ))}
                   {stakingSummary.withdrawals.map(
                     (wd: StakingInspectionResult['withdrawals'][number], idx: number) => (
                       <Text key={`${wd.rewardAddressBech32}-${idx}`} style={styles.infoText}>
-                        - Rút reward: {lovelaceToAdaDisplay(wd.amountLovelace)} ADA từ{' '}
+                        - {tr(lang, 'Rút reward:', 'Withdraw reward:')} {lovelaceToAdaDisplay(wd.amountLovelace)} ADA {tr(lang, 'từ', 'from')}{' '}
                         {wd.rewardAddressBech32}
                       </Text>
                     )
                   )}
                   <Text style={styles.infoText}>
-                    Ký thêm Staking Key:{' '}
-                    {stakingSummary.requiresStakingKeyWitness ? 'Có' : 'Không'}
+                    {tr(lang, 'Ký thêm Staking Key:', 'Requires Staking Key Witness:')}{' '}
+                    {stakingSummary.requiresStakingKeyWitness
+                      ? tr(lang, 'Có', 'Yes')
+                      : tr(lang, 'Không', 'No')}
                   </Text>
                 </View>
               )}
@@ -917,7 +1028,9 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
 
       {/* Khối 3: Ký ngoại tuyến & Xuất Mã QR 2 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>3. Ký Offline & Xuất Mã QR 2</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '3. Ký Offline & Xuất Mã QR 2', '3. Offline Sign & Export QR 2')}
+        </Text>
 
         <TouchableOpacity
           style={[
@@ -928,14 +1041,18 @@ export const ColdWalletScreen: React.FC<ColdWalletScreenProps> = ({
           disabled={!rawTxHex || isBusy || blockingIssues.length > 0}
         >
           <Text style={styles.btnText}>
-            {isBusy ? 'Đang xử lý...' : 'Ký Giao Dịch Ngoại Tuyến'}
+            {isBusy
+              ? tr(lang, 'Đang xử lý...', 'Signing...')
+              : tr(lang, 'Ký Giao Dịch Ngoại Tuyến', 'Sign Transaction Offline')}
           </Text>
         </TouchableOpacity>
 
         {signedPayload && (
           <View style={styles.infoBox}>
             <Text style={styles.infoText}>Tx Hash: {signedPayload.txHashHex}</Text>
-            <Text style={styles.infoText}>Số witness: {signedPayload.witnessCount}</Text>
+            <Text style={styles.infoText}>
+              {tr(lang, 'Số witness:', 'Witness count:')} {signedPayload.witnessCount}
+            </Text>
             {onRenderSignedQr ? (
               <View style={styles.qrSlot}>{onRenderSignedQr(signedQrString)}</View>
             ) : (

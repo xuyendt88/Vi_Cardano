@@ -34,6 +34,17 @@ import {
   submitSignedTransaction,
   type HotWalletSnapshot,
 } from '../../src/services/cardanoNode';
+import {
+  localizeNotice,
+  setWalletLanguage,
+  tr,
+  useWalletLanguage,
+  type WalletLanguage,
+} from '../../src/i18n/walletI18n';
+import {
+  computeAddressVisualFingerprint,
+  detectAddressPoisoningLookalike,
+} from '../../src/security/addressVisualGuard';
 
 type PopupTab = 'WALLET' | 'TRANSFER' | 'STAKING' | 'BROADCAST';
 type StakingMode = 'REGISTER' | 'DELEGATE' | 'VOTE_DELEGATE' | 'WITHDRAW' | 'DEREGISTER';
@@ -98,22 +109,48 @@ function decodeAssetNameHex(hex: string): string {
 }
 
 function AddressHighlightHtml({ address }: { address: string }) {
-  const clean = address.trim();
-  if (clean.length <= 16) {
-    return <span style={{ color: '#fde68a', fontWeight: 700, fontFamily: 'monospace' }}>{clean}</span>;
+  const fp = computeAddressVisualFingerprint(address);
+  if (!fp.cleanAddress) return null;
+  const tagBadge = (
+    <span
+      style={{
+        display: 'inline-block',
+        marginLeft: 5,
+        padding: '0 5px',
+        borderRadius: 999,
+        fontSize: 9,
+        fontWeight: 800,
+        fontFamily: 'monospace',
+        background: fp.badgeBg,
+        border: `1px solid ${fp.badgeBorder}`,
+        color: fp.badgeText,
+      }}
+    >
+      #{fp.tag4}
+    </span>
+  );
+  if (!fp.isLong) {
+    return (
+      <>
+        <span style={{ color: '#fde68a', fontWeight: 700, fontFamily: 'monospace' }}>{fp.head}</span>
+        {tagBadge}
+      </>
+    );
   }
-  const head = clean.slice(0, 6);
-  const middle = clean.slice(6, -6);
-  const tail = clean.slice(-6);
   return (
     <span style={{ fontFamily: 'monospace', wordBreak: 'break-all', fontSize: 10 }}>
       <span style={{ color: '#fde68a', fontWeight: 800, background: '#451a03', padding: '0 2px', borderRadius: 3 }}>
-        {head}
+        {fp.head}
       </span>
-      <span style={{ color: '#94a3b8' }}>{middle}</span>
+      <span style={{ color: '#94a3b8' }}>{fp.beforeMid}</span>
+      <span style={{ color: '#bae6fd', fontWeight: 800, background: '#0c4a6e', padding: '0 2px', borderRadius: 3 }}>
+        {fp.mid}
+      </span>
+      <span style={{ color: '#94a3b8' }}>{fp.afterMid}</span>
       <span style={{ color: '#fde68a', fontWeight: 800, background: '#451a03', padding: '0 2px', borderRadius: 3 }}>
-        {tail}
+        {fp.tail}
       </span>
+      {tagBadge}
     </span>
   );
 }
@@ -145,6 +182,7 @@ function createQrDetector(): BarcodeDetectorLike | null {
 }
 
 const PopupApp: React.FC = () => {
+  const [lang, setLang] = useWalletLanguage();
   const [activeTab, setActiveTab] = useState<PopupTab>('WALLET');
   const [network, setNetwork] = useState<CardanoNetwork>('testnet');
   const [baseAddress, setBaseAddress] = useState<string>('');
@@ -374,6 +412,18 @@ const PopupApp: React.FC = () => {
     if (!recipientAddr.trim()) return null;
     return inspectCardanoAddressBech32(recipientAddr, network);
   }, [recipientAddr, network]);
+
+  const recipientPoisonWarning = useMemo(() => {
+    if (!recipientAddr.trim()) return null;
+    const known = [
+      baseAddress,
+      stakeAddress,
+      ...(xpubInspection?.valid ? xpubInspection.pool.addresses : []),
+      ...(snapshot?.utxos.map((u) => u.address) ?? []),
+    ].filter(Boolean);
+    const res = detectAddressPoisoningLookalike(recipientAddr, known);
+    return res.isSuspiciousLookalike ? res : null;
+  }, [recipientAddr, baseAddress, stakeAddress, xpubInspection, snapshot]);
 
   const poolValidation = useMemo(() => {
     if (!poolIdInput.trim()) return null;
@@ -1231,6 +1281,31 @@ const PopupApp: React.FC = () => {
     whiteSpace: 'nowrap',
   });
 
+  const handleLanguageSwitch = useCallback(
+    (nextLang: WalletLanguage) => {
+      setLang(nextLang);
+      try {
+        void chrome?.storage?.local?.set?.({ vi_cardano_lang: nextLang });
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [setLang]
+  );
+
+  useEffect(() => {
+    try {
+      void chrome?.storage?.local?.get?.('vi_cardano_lang')?.then((res) => {
+        const stored = res?.vi_cardano_lang;
+        if (stored === 'vi' || stored === 'en') {
+          setWalletLanguage(stored);
+        }
+      });
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const explorerBaseUrl =
     network === 'mainnet'
       ? 'https://cardanoscan.io/transaction/'
@@ -1247,6 +1322,7 @@ const PopupApp: React.FC = () => {
           borderBottom: '1px solid #1e293b',
           paddingBottom: 8,
           gap: 6,
+          flexWrap: 'wrap',
         }}
       >
         <div>
@@ -1254,10 +1330,14 @@ const PopupApp: React.FC = () => {
             Vi_Cardano Watch-Only
           </div>
           <div style={{ fontSize: 10, color: '#94a3b8' }}>
-            Bước S3 • Anti-Blind-Signing, Keep-Alive &amp; Animated QR
+            {tr(
+              lang,
+              'Chế độ chỉ xem • Anti-Blind-Signing & Animated QR',
+              'Watch-Only • Anti-Blind-Signing & Animated QR'
+            )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           <button
             type="button"
             onClick={() => handleNetworkSwitch('testnet')}
@@ -1290,22 +1370,54 @@ const PopupApp: React.FC = () => {
           >
             Mainnet
           </button>
+          <button
+            type="button"
+            onClick={() => handleLanguageSwitch('vi')}
+            style={{
+              padding: '4px 6px',
+              borderRadius: 6,
+              border: '1px solid #334155',
+              background: lang === 'vi' ? '#4338ca' : '#1e293b',
+              color: '#fff',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLanguageSwitch('en')}
+            style={{
+              padding: '4px 6px',
+              borderRadius: 6,
+              border: '1px solid #334155',
+              background: lang === 'en' ? '#4338ca' : '#1e293b',
+              color: '#fff',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            EN
+          </button>
         </div>
       </div>
 
       {/* Navigation Tabs */}
       <div style={{ display: 'flex', gap: 4 }}>
         <button type="button" style={tabBtnStyle('WALLET')} onClick={() => setActiveTab('WALLET')}>
-          Ví
+          {tr(lang, 'Ví', 'Wallet')}
         </button>
         <button type="button" style={tabBtnStyle('TRANSFER')} onClick={() => setActiveTab('TRANSFER')}>
-          Chuyển ADA
+          {tr(lang, 'Chuyển ADA', 'Transfer')}
         </button>
         <button type="button" style={tabBtnStyle('STAKING')} onClick={() => setActiveTab('STAKING')}>
           Staking
         </button>
         <button type="button" style={tabBtnStyle('BROADCAST')} onClick={() => setActiveTab('BROADCAST')}>
-          QR 2 &amp; Gửi
+          {tr(lang, 'QR 2 & Gửi', 'QR 2 & Send')}
         </button>
       </div>
 
@@ -1324,20 +1436,30 @@ const PopupApp: React.FC = () => {
         >
           <div style={{ fontSize: 12, fontWeight: 800, color: '#38bdf8' }}>
             {pendingApproval.kind === 'ENABLE'
-              ? 'Yêu cầu kết nối dApp (CIP-30)'
-              : 'Yêu cầu ký giao dịch dApp (CIP-30)'}
+              ? tr(lang, 'Yêu cầu kết nối dApp (CIP-30)', 'dApp Connection Request (CIP-30)')
+              : tr(lang, 'Yêu cầu ký giao dịch dApp (CIP-30)', 'dApp Sign Tx Request (CIP-30)')}
           </div>
           <div style={{ fontSize: 11, color: '#e2e8f0', wordBreak: 'break-all' }}>
-            Trang web (Origin): <strong style={{ color: '#fde68a' }}>{pendingApproval.origin}</strong>
+            {tr(lang, 'Trang web (Origin):', 'Website (Origin):')}{' '}
+            <strong style={{ color: '#fde68a' }}>{pendingApproval.origin}</strong>
             <br />
-            Mạng: <strong>{pendingApproval.network.toUpperCase()}</strong>
+            {tr(lang, 'Mạng:', 'Network:')} <strong>{pendingApproval.network.toUpperCase()}</strong>
           </div>
 
           {pendingApproval.kind === 'ENABLE' ? (
             <>
               <div style={{ fontSize: 10, color: '#cbd5e1', lineHeight: 1.45 }}>
-                • dApp sẽ xem được địa chỉ công khai, số dư và danh sách UTXO (chỉ đọc).
-                <br />• dApp không bao giờ tự ký được giao dịch — mọi giao dịch vẫn phải xuất QR 1 qua Ví Lạnh.
+                {tr(
+                  lang,
+                  '• dApp sẽ xem được địa chỉ công khai, số dư và danh sách UTXO (chỉ đọc).',
+                  '• The dApp will be able to read your public addresses, balance, and UTXOs (read-only).'
+                )}
+                <br />
+                {tr(
+                  lang,
+                  '• dApp không bao giờ tự ký được giao dịch — mọi giao dịch vẫn phải xuất QR 1 qua Ví Lạnh.',
+                  '• The dApp can never sign automatically — every transaction requires QR 1 → Cold Wallet signing.'
+                )}
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button
@@ -1355,7 +1477,7 @@ const PopupApp: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  Từ chối
+                  {tr(lang, 'Từ chối', 'Reject')}
                 </button>
                 <button
                   type="button"
@@ -1372,7 +1494,7 @@ const PopupApp: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  Cho phép Origin
+                  {tr(lang, 'Cho phép Origin', 'Allow Origin')}
                 </button>
               </div>
             </>
@@ -1394,7 +1516,7 @@ const PopupApp: React.FC = () => {
                   }}
                 >
                   <div>
-                    • Inputs: {pendingApproval.txInspection.inputCount} • Phí:{' '}
+                    • Inputs: {pendingApproval.txInspection.inputCount} • {tr(lang, 'Phí:', 'Fee:')}{' '}
                     {formatLovelaceToAda(pendingApproval.txInspection.feeLovelace)}{' '}
                     {pendingApproval.network === 'mainnet' ? 'ADA' : 'tADA'} • TTL:{' '}
                     {pendingApproval.txInspection.ttlSlot ?? 'N/A'}
@@ -1406,19 +1528,25 @@ const PopupApp: React.FC = () => {
                       {o.isAddressMangling ? (
                         <span style={{ color: '#f87171', fontWeight: 800 }}>
                           {' '}
-                          [NGUY HIỂM: ADDRESS MANGLING!]
+                          {tr(lang, '[NGUY HIỂM: ADDRESS MANGLING!]', '[DANGER: ADDRESS MANGLING!]')}
                         </span>
                       ) : o.isOwnAddress ? (
                         <span style={{ color: '#4ade80', fontWeight: 700 }}>
                           {' '}
-                          [Tiền thối về ví bạn
+                          [{tr(lang, 'Tiền thối về ví bạn', 'Change to your wallet')}
                           {o.derivationLabel ? ` • ${o.derivationLabel}` : ''}]
                         </span>
                       ) : (
-                        <span style={{ color: '#fbbf24', fontWeight: 600 }}> [Bên ngoài]</span>
+                        <span style={{ color: '#fbbf24', fontWeight: 600 }}>
+                          {' '}
+                          {tr(lang, '[Bên ngoài]', '[External]')}
+                        </span>
                       )}
                       {o.networkMismatch ? (
-                        <span style={{ color: '#f87171', fontWeight: 700 }}> [SAI MẠNG!]</span>
+                        <span style={{ color: '#f87171', fontWeight: 700 }}>
+                          {' '}
+                          {tr(lang, '[SAI MẠNG!]', '[WRONG NETWORK!]')}
+                        </span>
                       ) : null}
                       {o.assets?.length > 0 && (
                         <div style={{ paddingLeft: 10, color: '#7dd3fc', fontSize: 9 }}>
@@ -1437,9 +1565,9 @@ const PopupApp: React.FC = () => {
                       {pendingApproval.txInspection.certificates
                         .map((c) =>
                           c.type === 'STAKE_DELEGATION'
-                            ? `Ủy thác Pool ${c.poolIdBech32?.slice(0, 14) ?? ''}...`
+                            ? `${tr(lang, 'Ủy thác Pool', 'Delegate Pool')} ${c.poolIdBech32?.slice(0, 14) ?? ''}...`
                             : c.type === 'VOTE_DELEGATION'
-                            ? `Ủy quyền DRep (${
+                            ? `${tr(lang, 'Ủy quyền DRep', 'Vote DRep')} (${
                                 c.drepTargetType === 'ABSTAIN'
                                   ? 'Abstain'
                                   : c.drepTargetType === 'NO_CONFIDENCE'
@@ -1453,7 +1581,7 @@ const PopupApp: React.FC = () => {
                   )}
                   {pendingApproval.txInspection.withdrawals?.length > 0 && (
                     <div style={{ color: '#86efac' }}>
-                      • Rút thưởng Staking:{' '}
+                      • {tr(lang, 'Rút thưởng Staking:', 'Withdraw Rewards:')}{' '}
                       {pendingApproval.txInspection.withdrawals
                         .map((w) => `${formatLovelaceToAda(w.amountLovelace)} ADA`)
                         .join(', ')}
@@ -1470,7 +1598,7 @@ const PopupApp: React.FC = () => {
                   {pendingApproval.txInspection.warnings.length > 0 && (
                     <div style={{ color: '#fbbf24', marginTop: 2 }}>
                       {pendingApproval.txInspection.warnings.map((w, i) => (
-                        <div key={`cw-${i}`}>⚠ {w}</div>
+                        <div key={`cw-${i}`}>⚠ {localizeNotice(lang, w)}</div>
                       ))}
                     </div>
                   )}
@@ -1493,14 +1621,21 @@ const PopupApp: React.FC = () => {
                   }}
                 >
                   <div style={{ fontWeight: 800, color: '#fca5a5' }}>
-                    BỊ CHẶN CHỐNG KÝ MÙ (Anti-Blind-Signing)
+                    {tr(
+                      lang,
+                      'BỊ CHẶN CHỐNG KÝ MÙ (Anti-Blind-Signing)',
+                      'BLOCKED BY ANTI-BLIND-SIGNING'
+                    )}
                   </div>
                   <div>
-                    Giao dịch chứa thành phần mà Ví Lạnh không thể hiển thị minh bạch 100%, nên Extension
-                    đã khóa xuất Mã QR 1:
+                    {tr(
+                      lang,
+                      'Giao dịch chứa thành phần mà Ví Lạnh không thể hiển thị minh bạch 100%, nên Extension đã khóa xuất Mã QR 1:',
+                      'This transaction contains components that Cold Wallet cannot transparently verify, so QR 1 export is locked:'
+                    )}
                   </div>
                   {pendingApproval.txInspection.coldWalletBlockReasons.map((r, idx) => (
-                    <div key={`blk-${idx}`}>• {r}</div>
+                    <div key={`blk-${idx}`}>• {localizeNotice(lang, r)}</div>
                   ))}
                   <button
                     type="button"
@@ -1516,7 +1651,7 @@ const PopupApp: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    Từ chối giao dịch (An toàn)
+                    {tr(lang, 'Từ chối giao dịch (An toàn)', 'Reject Transaction (Safe)')}
                   </button>
                 </div>
               ) : (
@@ -1525,7 +1660,11 @@ const PopupApp: React.FC = () => {
                     <>
                       <ExtensionQrView
                         payload={JSON.stringify(pendingApproval.rawTxPayload)}
-                        label="Mã QR 1 (dApp Tx) — Quét bằng Ví Lạnh"
+                        label={tr(
+                          lang,
+                          'Mã QR 1 (dApp Tx) — Quét bằng Ví Lạnh',
+                          'QR 1 (dApp Tx) — Scan with Cold Wallet'
+                        )}
                         size={200}
                       />
                       <button
@@ -1549,13 +1688,19 @@ const PopupApp: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        {dappCopiedQr1 ? 'Đã copy JSON QR 1 (dApp)' : 'Copy JSON QR 1 (dApp)'}
+                        {dappCopiedQr1
+                          ? tr(lang, 'Đã copy JSON QR 1 (dApp)', 'Copied QR 1 JSON (dApp)')
+                          : tr(lang, 'Copy JSON QR 1 (dApp)', 'Copy QR 1 JSON (dApp)')}
                       </button>
                     </>
                   )}
 
                   <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-                    Dán, tải ảnh hoặc quét Webcam QR 2 (hỗ trợ Animated Multi-Part QR):
+                    {tr(
+                      lang,
+                      'Dán, tải ảnh hoặc quét Webcam QR 2 (hỗ trợ Animated Multi-Part QR):',
+                      'Paste, upload image, or scan QR 2 via Webcam (Animated Multi-Part QR supported):'
+                    )}
                   </label>
                   <textarea
                     rows={3}
@@ -1568,7 +1713,11 @@ const PopupApp: React.FC = () => {
                         processDappQr2Text(val);
                       }
                     }}
-                    placeholder='{"kind":"CARDANO_SIGNED_TX",...} hoặc VICARDANO_QR_V1|...'
+                    placeholder={tr(
+                      lang,
+                      '{"kind":"CARDANO_SIGNED_TX",...} hoặc VICARDANO_QR_V1|...',
+                      '{"kind":"CARDANO_SIGNED_TX",...} or VICARDANO_QR_V1|...'
+                    )}
                     spellCheck={false}
                   />
 
@@ -1587,7 +1736,7 @@ const PopupApp: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Chọn ảnh QR 2
+                      {tr(lang, 'Chọn ảnh QR 2', 'Upload QR 2 Image')}
                       <input
                         type="file"
                         accept="image/*"
@@ -1610,7 +1759,9 @@ const PopupApp: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      {dappWebcamActive ? 'Tắt Webcam' : 'Quét Webcam'}
+                      {dappWebcamActive
+                        ? tr(lang, 'Tắt Webcam', 'Stop Webcam')
+                        : tr(lang, 'Quét Webcam', 'Scan Webcam')}
                     </button>
                   </div>
 
@@ -1630,7 +1781,9 @@ const PopupApp: React.FC = () => {
                   )}
 
                   {dappQr2Status && (
-                    <div style={{ fontSize: 10, color: '#4ade80' }}>{dappQr2Status}</div>
+                    <div style={{ fontSize: 10, color: '#4ade80' }}>
+                      {localizeNotice(lang, dappQr2Status)}
+                    </div>
                   )}
 
                   <div style={{ display: 'flex', gap: 6 }}>
@@ -1649,7 +1802,7 @@ const PopupApp: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Từ chối ký
+                      {tr(lang, 'Từ chối ký', 'Reject')}
                     </button>
                     <button
                       type="button"
@@ -1666,7 +1819,7 @@ const PopupApp: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Trả Witness về dApp
+                      {tr(lang, 'Trả Witness về dApp', 'Return Witness to dApp')}
                     </button>
                   </div>
                 </>
@@ -1675,7 +1828,9 @@ const PopupApp: React.FC = () => {
           )}
 
           {dappApprovalError && (
-            <div style={{ fontSize: 11, color: '#fca5a5' }}>{dappApprovalError}</div>
+            <div style={{ fontSize: 11, color: '#fca5a5' }}>
+              {localizeNotice(lang, dappApprovalError)}
+            </div>
           )}
         </div>
       )}
@@ -1686,7 +1841,7 @@ const PopupApp: React.FC = () => {
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
-                Địa chỉ Watch-Only ({network === 'mainnet' ? 'Mainnet' : 'Preprod'})
+                {tr(lang, 'Địa chỉ Watch-Only', 'Watch-Only Address')} ({network === 'mainnet' ? 'Mainnet' : 'Preprod'})
               </span>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 <span
@@ -1700,7 +1855,11 @@ const PopupApp: React.FC = () => {
                     border: '1px solid #334155',
                   }}
                 >
-                  {isProfileLocked ? '🔒 KHÓA PIN' : lockStatus?.hasPin ? '🔓 ĐÃ MỞ' : 'CHƯA ĐẶT PIN'}
+                  {isProfileLocked
+                    ? tr(lang, '🔒 KHÓA PIN', '🔒 PIN LOCKED')
+                    : lockStatus?.hasPin
+                    ? tr(lang, '🔓 ĐÃ MỞ', '🔓 UNLOCKED')
+                    : tr(lang, 'CHƯA ĐẶT PIN', 'NO PIN')}
                 </span>
                 <span
                   style={{
@@ -1719,21 +1878,33 @@ const PopupApp: React.FC = () => {
             </div>
 
             <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-              Account xPub từ Ví Lạnh (tùy chọn chống Change-Hijack, 0% Private Key)
+              {tr(
+                lang,
+                'Account xPub từ Ví Lạnh (tùy chọn chống Change-Hijack, 0% Private Key)',
+                'Account xPub from Cold Wallet (optional Anti-Change-Hijack, 0% Private Key)'
+              )}
             </label>
             <input
               style={{ ...inputStyle, opacity: isProfileLocked ? 0.65 : 1 }}
               value={accountXpub}
               disabled={isProfileLocked}
               onChange={(e) => handleAccountXpubChange(e.target.value)}
-              placeholder='xpub1... hoặc JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}'
+              placeholder={tr(
+                lang,
+                'xpub1... hoặc JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}',
+                'xpub1... or JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}'
+              )}
               spellCheck={false}
             />
             {xpubInspection && (
               <div style={{ fontSize: 10, color: xpubInspection.valid ? '#4ade80' : '#f87171' }}>
                 {xpubInspection.valid
-                  ? `xPub hợp lệ • Đã bảo vệ ${xpubInspection.pool.addresses.length} địa chỉ (role 0 & 1)`
-                  : xpubInspection.reason}
+                  ? tr(
+                      lang,
+                      `xPub hợp lệ • Đã bảo vệ ${xpubInspection.pool.addresses.length} địa chỉ (role 0 & 1)`,
+                      `Valid xPub • Protected ${xpubInspection.pool.addresses.length} addresses (role 0 & 1)`
+                    )
+                  : localizeNotice(lang, xpubInspection.reason ?? '')}
               </div>
             )}
 
@@ -1753,23 +1924,24 @@ const PopupApp: React.FC = () => {
               <div style={{ fontSize: 10, color: baseInspection.valid ? '#4ade80' : '#f87171', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div>
                   {baseInspection.valid
-                    ? `Hợp lệ (${baseInspection.kind})${
+                    ? `${tr(lang, 'Hợp lệ', 'Valid')} (${baseInspection.kind})${
                         baseInspection.stakeKeyHashHex
                           ? ` • StakeHash: ${baseInspection.stakeKeyHashHex.slice(0, 14)}...`
                           : ''
                       }`
-                    : baseInspection.reason}
+                    : localizeNotice(lang, baseInspection.reason ?? '')}
                 </div>
                 {baseInspection.valid && (
                   <div>
-                    Đối chiếu 6 ký tự đầu/cuối: <AddressHighlightHtml address={baseAddress} />
+                    {tr(lang, 'Đối chiếu 6 ký tự đầu/cuối:', 'Verify first/last 6 chars:')}{' '}
+                    <AddressHighlightHtml address={baseAddress} />
                   </div>
                 )}
               </div>
             )}
 
             <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-              Stake Address (tự trích xuất hoặc nhập tay)
+              {tr(lang, 'Stake Address (tự trích xuất hoặc nhập tay)', 'Stake Address (auto-extracted or manual)')}
             </label>
             <input
               style={{ ...inputStyle, opacity: isProfileLocked ? 0.65 : 1 }}
@@ -1797,7 +1969,9 @@ const PopupApp: React.FC = () => {
                 textDecoration: 'underline',
               }}
             >
-              {showNodeConfig ? 'Ẩn cấu hình Node riêng' : 'Tùy chỉnh Node HTTPS riêng'}
+              {showNodeConfig
+                ? tr(lang, 'Ẩn cấu hình Node riêng', 'Hide Custom Node Config')
+                : tr(lang, 'Tùy chỉnh Node HTTPS riêng', 'Custom HTTPS Node Settings')}
             </button>
 
             {showNodeConfig && (
@@ -1810,7 +1984,11 @@ const PopupApp: React.FC = () => {
                     setCustomNodeUrl(e.target.value);
                     setOverwriteConfirmed(false);
                   }}
-                  placeholder="https://preprod.koios.rest/api/v1 (trống = mặc định)"
+                  placeholder={tr(
+                    lang,
+                    'https://preprod.koios.rest/api/v1 (trống = mặc định)',
+                    'https://preprod.koios.rest/api/v1 (empty = default)'
+                  )}
                   spellCheck={false}
                 />
                 <input
@@ -1818,7 +1996,7 @@ const PopupApp: React.FC = () => {
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Bearer API Key (không lưu xuống đĩa)"
+                  placeholder={tr(lang, 'Bearer API Key (không lưu xuống đĩa)', 'Bearer API Key (memory-only)')}
                 />
               </div>
             )}
@@ -1838,21 +2016,25 @@ const PopupApp: React.FC = () => {
                 }}
               >
                 <div style={{ fontWeight: 700, color: '#fbbf24' }}>
-                  CẢNH BÁO: Bạn đang ghi đè cấu hình bảo mật Watch-Only!
+                  {tr(
+                    lang,
+                    'CẢNH BÁO: Bạn đang ghi đè cấu hình bảo mật Watch-Only!',
+                    'WARNING: You are overwriting Watch-Only security settings!'
+                  )}
                 </div>
                 {criticalOverwrite.xpubChanged && (
                   <div>
-                    • xPub cũ: {criticalOverwrite.oldXpub.slice(0, 12)}...{criticalOverwrite.oldXpub.slice(-8)}
-                    <br />• xPub mới:{' '}
+                    • {tr(lang, 'xPub cũ:', 'Old xPub:')} {criticalOverwrite.oldXpub.slice(0, 12)}...{criticalOverwrite.oldXpub.slice(-8)}
+                    <br />• {tr(lang, 'xPub mới:', 'New xPub:')}{' '}
                     {criticalOverwrite.newXpub
                       ? `${criticalOverwrite.newXpub.slice(0, 12)}...${criticalOverwrite.newXpub.slice(-8)}`
-                      : '(Đã xóa xPub)'}
+                      : tr(lang, '(Đã xóa xPub)', '(Cleared xPub)')}
                   </div>
                 )}
                 {criticalOverwrite.nodeChanged && (
                   <div>
-                    • Node cũ: {criticalOverwrite.oldNode}
-                    <br />• Node mới: {criticalOverwrite.newNode}
+                    • {tr(lang, 'Node cũ:', 'Old Node:')} {criticalOverwrite.oldNode}
+                    <br />• {tr(lang, 'Node mới:', 'New Node:')} {criticalOverwrite.newNode}
                   </div>
                 )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: '#fff' }}>
@@ -1861,7 +2043,11 @@ const PopupApp: React.FC = () => {
                     checked={overwriteConfirmed}
                     onChange={(e) => setOverwriteConfirmed(e.target.checked)}
                   />
-                  Tôi xác nhận đã đối chiếu đúng xPub / URL Node mới
+                  {tr(
+                    lang,
+                    'Tôi xác nhận đã đối chiếu đúng xPub / URL Node mới',
+                    'I confirm I verified the new xPub / Node URL'
+                  )}
                 </label>
               </div>
             )}
@@ -1882,23 +2068,25 @@ const PopupApp: React.FC = () => {
                 cursor: isSyncing ? 'wait' : 'pointer',
               }}
             >
-              {isSyncing ? 'Đang đồng bộ Koios...' : 'Lưu & Đồng bộ Node'}
+              {isSyncing
+                ? tr(lang, 'Đang đồng bộ Koios...', 'Syncing Koios...')
+                : tr(lang, 'Lưu & Đồng bộ Node', 'Save & Sync Node')}
             </button>
 
-            {statusMsg && <div style={{ fontSize: 11, color: '#86efac' }}>{statusMsg}</div>}
-            {errorMsg && <div style={{ fontSize: 11, color: '#fca5a5' }}>{errorMsg}</div>}
+            {statusMsg && <div style={{ fontSize: 11, color: '#86efac' }}>{localizeNotice(lang, statusMsg)}</div>}
+            {errorMsg && <div style={{ fontSize: 11, color: '#fca5a5' }}>{localizeNotice(lang, errorMsg)}</div>}
           </div>
 
           {snapshot && (
             <div style={cardStyle}>
               <div style={{ fontSize: 12, fontWeight: 700, color: '#4ade80' }}>
-                Số dư &amp; Trạng thái On-Chain
+                {tr(lang, 'Số dư & Trạng thái On-Chain', 'Balance & On-Chain Status')}
               </div>
               <div style={{ fontSize: 18, fontWeight: 800, color: '#f8fafc' }}>
                 {totalAda} {network === 'mainnet' ? 'ADA' : 'tADA'}
               </div>
               <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                UTXOs: {snapshot.utxos.length} • Slot: {snapshot.currentSlot} (TTL gợi ý:{' '}
+                UTXOs: {snapshot.utxos.length} • Slot: {snapshot.currentSlot} ({tr(lang, 'TTL gợi ý:', 'Suggested TTL:')}{' '}
                 {snapshot.recommendedTtlSlot})
               </div>
 
@@ -1940,17 +2128,19 @@ const PopupApp: React.FC = () => {
                   <div>
                     • Stake Key:{' '}
                     <strong style={{ color: snapshot.stakingInfo.isRegistered ? '#4ade80' : '#fbbf24' }}>
-                      {snapshot.stakingInfo.isRegistered ? 'Đã đăng ký' : 'Chưa đăng ký'}
+                      {snapshot.stakingInfo.isRegistered
+                        ? tr(lang, 'Đã đăng ký', 'Registered')
+                        : tr(lang, 'Chưa đăng ký', 'Not registered')}
                     </strong>
                   </div>
                   <div>
-                    • Pool hiện tại:{' '}
+                    • {tr(lang, 'Pool hiện tại:', 'Current Pool:')}{' '}
                     {snapshot.stakingInfo.delegatedPoolId
                       ? `${snapshot.stakingInfo.delegatedPoolId.slice(0, 18)}...`
-                      : 'Chưa ủy thác'}
+                      : tr(lang, 'Chưa ủy thác', 'Not delegated')}
                   </div>
                   <div>
-                    • Reward khả dụng:{' '}
+                    • {tr(lang, 'Reward khả dụng:', 'Available Rewards:')}{' '}
                     {formatLovelaceToAda(snapshot.stakingInfo.availableRewardsLovelace)}{' '}
                     {network === 'mainnet' ? 'ADA' : 'tADA'}
                   </div>
@@ -1962,7 +2152,11 @@ const PopupApp: React.FC = () => {
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#fbbf24' }}>
-                Khóa bảo vệ hồ sơ (PIN PBKDF2-SHA256)
+                {tr(
+                  lang,
+                  'Khóa bảo vệ hồ sơ (PIN PBKDF2-SHA256)',
+                  'Profile Lock Protection (PIN PBKDF2-SHA256)'
+                )}
               </span>
               {lockStatus?.hasPin && lockStatus.isUnlocked && (
                 <button
@@ -1979,12 +2173,16 @@ const PopupApp: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  🔒 Khóa ngay
+                  {tr(lang, '🔒 Khóa ngay', '🔒 Lock Now')}
                 </button>
               )}
             </div>
             <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.4 }}>
-              Chặn sửa ngầm Account xPub, Base Address và Custom Node URL khi chưa nhập PIN.
+              {tr(
+                lang,
+                'Chặn sửa ngầm Account xPub, Base Address và Custom Node URL khi chưa nhập PIN.',
+                'Prevents unauthorized edits to Account xPub, Base Address, and Custom Node URL without PIN.'
+              )}
             </div>
 
             {isProfileLocked ? (
@@ -1994,7 +2192,7 @@ const PopupApp: React.FC = () => {
                   type="password"
                   value={pinUnlockInput}
                   onChange={(e) => setPinUnlockInput(e.target.value)}
-                  placeholder="Nhập mã PIN để mở khóa chỉnh sửa..."
+                  placeholder={tr(lang, 'Nhập mã PIN để mở khóa chỉnh sửa...', 'Enter PIN to unlock editing...')}
                 />
                 <button
                   type="button"
@@ -2011,7 +2209,7 @@ const PopupApp: React.FC = () => {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Mở khóa
+                  {tr(lang, 'Mở khóa', 'Unlock')}
                 </button>
               </div>
             ) : (
@@ -2022,7 +2220,11 @@ const PopupApp: React.FC = () => {
                     type="password"
                     value={pinCurrentInput}
                     onChange={(e) => setPinCurrentInput(e.target.value)}
-                    placeholder="PIN hiện tại (bắt buộc khi đổi hoặc gỡ PIN)"
+                    placeholder={tr(
+                      lang,
+                      'PIN hiện tại (bắt buộc khi đổi hoặc gỡ PIN)',
+                      'Current PIN (required to change or remove PIN)'
+                    )}
                   />
                 )}
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -2031,14 +2233,18 @@ const PopupApp: React.FC = () => {
                     type="password"
                     value={pinNewInput}
                     onChange={(e) => setPinNewInput(e.target.value)}
-                    placeholder={lockStatus?.hasPin ? 'PIN mới (>= 6 ký tự)' : 'Đặt PIN mới (>= 6 ký tự)'}
+                    placeholder={
+                      lockStatus?.hasPin
+                        ? tr(lang, 'PIN mới (>= 6 ký tự)', 'New PIN (>= 6 chars)')
+                        : tr(lang, 'Đặt PIN mới (>= 6 ký tự)', 'Set PIN (>= 6 chars)')
+                    }
                   />
                   <input
                     style={{ ...inputStyle, flex: 1 }}
                     type="password"
                     value={pinConfirmInput}
                     onChange={(e) => setPinConfirmInput(e.target.value)}
-                    placeholder="Nhập lại PIN"
+                    placeholder={tr(lang, 'Nhập lại PIN', 'Confirm PIN')}
                   />
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -2057,7 +2263,9 @@ const PopupApp: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    {lockStatus?.hasPin ? 'Đổi PIN' : 'Bật khóa PIN'}
+                    {lockStatus?.hasPin
+                      ? tr(lang, 'Đổi PIN', 'Change PIN')
+                      : tr(lang, 'Bật khóa PIN', 'Enable PIN Lock')}
                   </button>
                   {lockStatus?.hasPin && (
                     <button
@@ -2074,24 +2282,28 @@ const PopupApp: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Gỡ PIN
+                      {tr(lang, 'Gỡ PIN', 'Remove PIN')}
                     </button>
                   )}
                 </div>
               </div>
             )}
 
-            {pinStatusMsg && <div style={{ fontSize: 10, color: '#86efac' }}>{pinStatusMsg}</div>}
-            {pinErrorMsg && <div style={{ fontSize: 10, color: '#fca5a5' }}>{pinErrorMsg}</div>}
+            {pinStatusMsg && <div style={{ fontSize: 10, color: '#86efac' }}>{localizeNotice(lang, pinStatusMsg)}</div>}
+            {pinErrorMsg && <div style={{ fontSize: 10, color: '#fca5a5' }}>{localizeNotice(lang, pinErrorMsg)}</div>}
           </div>
 
           <div style={cardStyle}>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#7dd3fc' }}>
-              dApp đã cấp quyền CIP-30 ({approvedOrigins.length})
+              {tr(lang, 'dApp đã cấp quyền CIP-30', 'Authorized CIP-30 dApps')} ({approvedOrigins.length})
             </div>
             {approvedOrigins.length === 0 ? (
               <div style={{ fontSize: 10, color: '#94a3b8' }}>
-                Chưa có trang web/dApp nào được cấp quyền kết nối.
+                {tr(
+                  lang,
+                  'Chưa có trang web/dApp nào được cấp quyền kết nối.',
+                  'No websites or dApps have been authorized yet.'
+                )}
               </div>
             ) : (
               approvedOrigins.map((item) => (
@@ -2126,7 +2338,7 @@ const PopupApp: React.FC = () => {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    Ngắt
+                    {tr(lang, 'Ngắt', 'Revoke')}
                   </button>
                 </div>
               ))
@@ -2139,10 +2351,12 @@ const PopupApp: React.FC = () => {
       {activeTab === 'TRANSFER' && (
         <div style={cardStyle}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
-            Dựng Giao Dịch Chuyển {network === 'mainnet' ? 'ADA' : 'tADA'} (QR 1)
+            {tr(lang, 'Dựng Giao Dịch Chuyển', 'Build Transfer Transaction')} {network === 'mainnet' ? 'ADA' : 'tADA'} (QR 1)
           </div>
 
-          <label style={{ fontSize: 11, color: '#cbd5e1' }}>Địa chỉ người nhận</label>
+          <label style={{ fontSize: 11, color: '#cbd5e1' }}>
+            {tr(lang, 'Địa chỉ người nhận', 'Recipient Address')}
+          </label>
           <input
             style={inputStyle}
             value={recipientAddr}
@@ -2156,18 +2370,31 @@ const PopupApp: React.FC = () => {
           {recipientInspection && (
             <div style={{ fontSize: 10, color: recipientInspection.valid ? '#4ade80' : '#f87171', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
-                {recipientInspection.valid ? `Địa chỉ hợp lệ (${recipientInspection.kind})` : recipientInspection.reason}
+                {recipientInspection.valid
+                  ? `${tr(lang, 'Địa chỉ hợp lệ', 'Valid address')} (${recipientInspection.kind})`
+                  : localizeNotice(lang, recipientInspection.reason ?? '')}
               </div>
               {recipientInspection.valid && (
                 <div>
-                  Kiểm tra 6 ký tự đầu/cuối: <AddressHighlightHtml address={recipientAddr} />
+                  {tr(lang, 'Kiểm tra đầu/giữa/cuối & #TAG4:', 'Verify head/mid/tail & #TAG4:')}{' '}
+                  <AddressHighlightHtml address={recipientAddr} />
+                </div>
+              )}
+              {recipientPoisonWarning?.matchedAddress && (
+                <div style={{ color: '#fca5a5', fontWeight: 800, marginTop: 2 }}>
+                  ⚠{' '}
+                  {tr(
+                    lang,
+                    `CẢNH BÁO ADDRESS POISONING: Trùng đầu/cuối với ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} nhưng KHÁC phần giữa!`,
+                    `ADDRESS POISONING ALERT: Matches ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} at head/tail but DIFFERS in middle!`
+                  )}
                 </div>
               )}
             </div>
           )}
 
           <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-            Số lượng ({network === 'mainnet' ? 'ADA' : 'tADA'})
+            {tr(lang, 'Số lượng', 'Amount')} ({network === 'mainnet' ? 'ADA' : 'tADA'})
           </label>
           <input
             style={inputStyle}
@@ -2176,13 +2403,17 @@ const PopupApp: React.FC = () => {
               setSendAdaInput(e.target.value);
               if (rawTxPayload) clearTxFlow();
             }}
-            placeholder={selectedTokenKey ? 'Tối thiểu ~1.3–2 ADA kèm token' : 'Ví dụ: 5'}
+            placeholder={
+              selectedTokenKey
+                ? tr(lang, 'Tối thiểu ~1.3–2 ADA kèm token', 'Min ~1.3–2 ADA with token')
+                : tr(lang, 'Ví dụ: 5', 'e.g. 5')
+            }
           />
 
           {aggregatedAssets.length > 0 && (
             <>
               <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-                Đính kèm Native Token / NFT (tùy chọn)
+                {tr(lang, 'Đính kèm Native Token / NFT (tùy chọn)', 'Attach Native Token / NFT (optional)')}
               </label>
               <select
                 style={inputStyle}
@@ -2193,12 +2424,14 @@ const PopupApp: React.FC = () => {
                   if (rawTxPayload) clearTxFlow();
                 }}
               >
-                <option value="">-- Chỉ chuyển ADA thuần --</option>
+                <option value="">
+                  {tr(lang, '-- Chỉ chuyển ADA thuần --', '-- Send ADA only --')}
+                </option>
                 {aggregatedAssets.map((a) => {
                   const key = `${a.policyIdHex}:${a.assetNameHex}`;
                   return (
                     <option key={key} value={key}>
-                      {a.displayName} (Khả dụng: {a.totalAmount} • {a.policyIdHex.slice(0, 8)}...)
+                      {a.displayName} ({tr(lang, 'Khả dụng:', 'Available:')} {a.totalAmount} • {a.policyIdHex.slice(0, 8)}...)
                     </option>
                   );
                 })}
@@ -2207,7 +2440,7 @@ const PopupApp: React.FC = () => {
               {selectedTokenKey && (
                 <>
                   <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-                    Số lượng Token gửi (số nguyên)
+                    {tr(lang, 'Số lượng Token gửi (số nguyên)', 'Token Quantity to Send (integer)')}
                   </label>
                   <input
                     style={inputStyle}
@@ -2216,7 +2449,7 @@ const PopupApp: React.FC = () => {
                       setSendTokenQtyInput(e.target.value);
                       if (rawTxPayload) clearTxFlow();
                     }}
-                    placeholder="Ví dụ: 100"
+                    placeholder={tr(lang, 'Ví dụ: 100', 'e.g. 100')}
                   />
                 </>
               )}
@@ -2231,7 +2464,7 @@ const PopupApp: React.FC = () => {
               setTtlSlotInput(e.target.value);
               if (rawTxPayload) clearTxFlow();
             }}
-            placeholder="Đồng bộ node để tự điền"
+            placeholder={tr(lang, 'Đồng bộ node để tự điền', 'Sync node to auto-fill')}
           />
 
           <button
@@ -2248,10 +2481,10 @@ const PopupApp: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Tạo Raw Tx &amp; Hiện Mã QR 1
+            {tr(lang, 'Tạo Raw Tx & Hiện Mã QR 1', 'Build Raw Tx & Show QR 1')}
           </button>
 
-          {txBuildError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{txBuildError}</div>}
+          {txBuildError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{localizeNotice(lang, txBuildError)}</div>}
         </div>
       )}
 
@@ -2259,17 +2492,17 @@ const PopupApp: React.FC = () => {
       {activeTab === 'STAKING' && (
         <div style={cardStyle}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
-            Dựng Giao Dịch Staking (QR 1)
+            {tr(lang, 'Dựng Giao Dịch Staking (QR 1)', 'Build Staking Transaction (QR 1)')}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             {(
               [
-                ['REGISTER', 'Đăng ký Key'],
-                ['DELEGATE', 'Ủy thác Pool'],
-                ['VOTE_DELEGATE', 'Ủy quyền DRep'],
-                ['WITHDRAW', 'Rút Reward'],
-                ['DEREGISTER', 'Hủy Key (-2 ADA cọc)'],
+                ['REGISTER', tr(lang, 'Đăng ký Key', 'Register Key')],
+                ['DELEGATE', tr(lang, 'Ủy thác Pool', 'Delegate Pool')],
+                ['VOTE_DELEGATE', tr(lang, 'Ủy quyền DRep', 'Vote DRep')],
+                ['WITHDRAW', tr(lang, 'Rút Reward', 'Withdraw Rewards')],
+                ['DEREGISTER', tr(lang, 'Hủy Key (-2 ADA cọc)', 'Deregister (-2 ADA)')],
               ] as Array<[StakingMode, string]>
             ).map(([mode, label]) => (
               <button
@@ -2298,7 +2531,7 @@ const PopupApp: React.FC = () => {
           {stakingMode === 'DELEGATE' && (
             <>
               <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-                Pool ID (pool1... hoặc hex 56 ký tự)
+                {tr(lang, 'Pool ID (pool1... hoặc hex 56 ký tự)', 'Pool ID (pool1... or 56 hex chars)')}
               </label>
               <input
                 style={inputStyle}
@@ -2323,7 +2556,11 @@ const PopupApp: React.FC = () => {
           {stakingMode === 'VOTE_DELEGATE' && (
             <>
               <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-                Ủy quyền biểu quyết Conway (cần thiết để rút thưởng Staking)
+                {tr(
+                  lang,
+                  'Ủy quyền biểu quyết Conway (cần thiết để rút thưởng Staking)',
+                  'Conway Governance Vote Delegation (required to withdraw Staking rewards)'
+                )}
               </label>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button
@@ -2345,7 +2582,7 @@ const PopupApp: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  Abstain (Khuyên dùng)
+                  {tr(lang, 'Abstain (Khuyên dùng)', 'Abstain (Recommended)')}
                 </button>
                 <button
                   type="button"
@@ -2376,13 +2613,17 @@ const PopupApp: React.FC = () => {
                   setDrepTargetInput(e.target.value);
                   if (rawTxPayload) clearTxFlow();
                 }}
-                placeholder="ABSTAIN, NO_CONFIDENCE, drep1... hoặc hex 56 ký tự"
+                placeholder={tr(
+                  lang,
+                  'ABSTAIN, NO_CONFIDENCE, drep1... hoặc hex 56 ký tự',
+                  'ABSTAIN, NO_CONFIDENCE, drep1... or 56-hex DRep ID'
+                )}
                 spellCheck={false}
               />
               {drepValidation && (
                 <div style={{ fontSize: 10, color: drepValidation.valid ? '#4ade80' : '#f87171' }}>
                   {drepValidation.valid
-                    ? `Hợp lệ: ${drepValidation.drepTargetType}${
+                    ? `${tr(lang, 'Hợp lệ:', 'Valid:')} ${drepValidation.drepTargetType}${
                         drepValidation.drepBech32 ? ` • ${drepValidation.drepBech32.slice(0, 18)}...` : ''
                       }`
                     : drepValidation.reason}
@@ -2393,7 +2634,9 @@ const PopupApp: React.FC = () => {
 
           {stakingMode === 'WITHDRAW' && (
             <>
-              <label style={{ fontSize: 11, color: '#cbd5e1' }}>Số reward rút (ADA)</label>
+              <label style={{ fontSize: 11, color: '#cbd5e1' }}>
+                {tr(lang, 'Số reward rút (ADA)', 'Reward Amount to Withdraw (ADA)')}
+              </label>
               <input
                 style={inputStyle}
                 value={withdrawAdaInput}
@@ -2401,7 +2644,7 @@ const PopupApp: React.FC = () => {
                   setWithdrawAdaInput(e.target.value);
                   if (rawTxPayload) clearTxFlow();
                 }}
-                placeholder="Ví dụ: 12.5"
+                placeholder={tr(lang, 'Ví dụ: 12.5', 'e.g. 12.5')}
               />
             </>
           )}
@@ -2418,8 +2661,17 @@ const PopupApp: React.FC = () => {
                 lineHeight: 1.45,
               }}
             >
-              • Hủy đăng ký Stake Key sẽ hoàn trả ~2 ADA tiền cọc về ví.
-              <br />• Hãy rút hết reward (WITHDRAW) trước khi hủy đăng ký để tránh bỏ sót thưởng.
+              {tr(
+                lang,
+                '• Hủy đăng ký Stake Key sẽ hoàn trả ~2 ADA tiền cọc về ví.',
+                '• Deregistering Stake Key refunds ~2 ADA deposit to your wallet.'
+              )}
+              <br />
+              {tr(
+                lang,
+                '• Hãy rút hết reward (WITHDRAW) trước khi hủy đăng ký để tránh bỏ sót thưởng.',
+                '• Withdraw all rewards (WITHDRAW) first before deregistering.'
+              )}
             </div>
           )}
 
@@ -2431,7 +2683,7 @@ const PopupApp: React.FC = () => {
               setTtlSlotInput(e.target.value);
               if (rawTxPayload) clearTxFlow();
             }}
-            placeholder="Đồng bộ node để tự điền"
+            placeholder={tr(lang, 'Đồng bộ node để tự điền', 'Sync node to auto-fill')}
           />
 
           <button
@@ -2448,10 +2700,10 @@ const PopupApp: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Tạo Raw Tx Staking &amp; Hiện Mã QR 1
+            {tr(lang, 'Tạo Raw Tx Staking & Hiện Mã QR 1', 'Build Staking Raw Tx & Show QR 1')}
           </button>
 
-          {txBuildError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{txBuildError}</div>}
+          {txBuildError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{localizeNotice(lang, txBuildError)}</div>}
         </div>
       )}
 
@@ -2459,14 +2711,18 @@ const PopupApp: React.FC = () => {
       {(activeTab === 'TRANSFER' || activeTab === 'STAKING') && rawTxPayload && (
         <div style={cardStyle}>
           <div style={{ fontSize: 11, color: '#86efac', fontWeight: 700 }}>
-            Phí: {formatLovelaceToAda(rawTxPayload.feeLovelace)}{' '}
+            {tr(lang, 'Phí:', 'Fee:')} {formatLovelaceToAda(rawTxPayload.feeLovelace)}{' '}
             {network === 'mainnet' ? 'ADA' : 'tADA'} • Hash:{' '}
             {rawTxPayload.txBodyHashHex.slice(0, 12)}...
           </div>
 
           <ExtensionQrView
             payload={qr1JsonString}
-            label="Mã QR 1 — Đưa cho Ví Lạnh quét & ký"
+            label={tr(
+              lang,
+              'Mã QR 1 — Đưa cho Ví Lạnh quét & ký',
+              'QR 1 — Scan & Sign on Cold Wallet'
+            )}
             size={212}
           />
 
@@ -2491,7 +2747,9 @@ const PopupApp: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              {copiedQr1 ? 'Đã copy JSON QR 1' : 'Copy JSON QR 1'}
+              {copiedQr1
+                ? tr(lang, 'Đã copy JSON QR 1', 'Copied QR 1 JSON')
+                : tr(lang, 'Copy JSON QR 1', 'Copy QR 1 JSON')}
             </button>
             <button
               type="button"
@@ -2508,7 +2766,7 @@ const PopupApp: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Sang bước QR 2 →
+              {tr(lang, 'Sang bước QR 2 →', 'Next: QR 2 →')}
             </button>
           </div>
         </div>
@@ -2518,13 +2776,17 @@ const PopupApp: React.FC = () => {
       {activeTab === 'BROADCAST' && (
         <div style={cardStyle}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
-            Nhận Mã QR 2 (Signed Tx) &amp; Phát Sóng
+            {tr(lang, 'Nhận Mã QR 2 (Signed Tx) & Phát Sóng', 'Receive QR 2 (Signed Tx) & Broadcast')}
           </div>
 
           <div style={{ fontSize: 10, color: '#94a3b8' }}>
             {rawTxPayload
-              ? `Đang đối chiếu với QR 1 Hash: ${rawTxPayload.txBodyHashHex.slice(0, 18)}...`
-              : 'Chưa dựng QR 1 ở phiên này (vẫn có thể xác thực độc lập QR 2 cùng mạng).'}
+              ? `${tr(lang, 'Đang đối chiếu với QR 1 Hash:', 'Verifying against QR 1 Hash:')} ${rawTxPayload.txBodyHashHex.slice(0, 18)}...`
+              : tr(
+                  lang,
+                  'Chưa dựng QR 1 ở phiên này (vẫn có thể xác thực độc lập QR 2 cùng mạng).',
+                  'No QR 1 built in this session (still verifies QR 2 signature & network).'
+                )}
           </div>
 
           <div style={{ display: 'flex', gap: 6 }}>
@@ -2543,7 +2805,9 @@ const PopupApp: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              {webcamActive ? 'Tắt Webcam' : 'Quét QR 2 Webcam'}
+              {webcamActive
+                ? tr(lang, 'Tắt Webcam', 'Stop Webcam')
+                : tr(lang, 'Quét QR 2 Webcam', 'Scan QR 2 Webcam')}
             </button>
             <label
               style={{
@@ -2559,7 +2823,7 @@ const PopupApp: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Chọn ảnh QR 2
+              {tr(lang, 'Chọn ảnh QR 2', 'Upload QR 2 Image')}
               <input
                 type="file"
                 accept="image/*"
@@ -2584,7 +2848,11 @@ const PopupApp: React.FC = () => {
           )}
 
           <label style={{ fontSize: 11, color: '#cbd5e1' }}>
-            Hoặc dán JSON CARDANO_SIGNED_TX / khung Animated QR:
+            {tr(
+              lang,
+              'Hoặc dán JSON CARDANO_SIGNED_TX / khung Animated QR:',
+              'Or paste CARDANO_SIGNED_TX JSON / Animated QR frames:'
+            )}
           </label>
           <textarea
             rows={4}
@@ -2609,11 +2877,11 @@ const PopupApp: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Xác thực Mã QR 2
+            {tr(lang, 'Xác thực Mã QR 2', 'Verify QR 2')}
           </button>
 
-          {qr2Status && <div style={{ fontSize: 11, color: '#86efac' }}>{qr2Status}</div>}
-          {qr2Error && <div style={{ fontSize: 11, color: '#fca5a5' }}>{qr2Error}</div>}
+          {qr2Status && <div style={{ fontSize: 11, color: '#86efac' }}>{localizeNotice(lang, qr2Status)}</div>}
+          {qr2Error && <div style={{ fontSize: 11, color: '#fca5a5' }}>{localizeNotice(lang, qr2Error)}</div>}
 
           {verifiedTxHash && (
             <div
@@ -2629,7 +2897,7 @@ const PopupApp: React.FC = () => {
               }}
             >
               • Signed Tx Hash: {verifiedTxHash}
-              <br />• Số chữ ký witness: {verifiedWitnessCount}
+              <br />• {tr(lang, 'Số chữ ký witness:', 'Witness signatures:')} {verifiedWitnessCount}
             </div>
           )}
 
@@ -2649,10 +2917,12 @@ const PopupApp: React.FC = () => {
               opacity: !verifiedSignedTxHex ? 0.55 : 1,
             }}
           >
-            {isSubmitting ? 'Đang phát sóng...' : 'Phát Sóng Giao Dịch Lên Cardano'}
+            {isSubmitting
+              ? tr(lang, 'Đang phát sóng...', 'Broadcasting...')
+              : tr(lang, 'Phát Sóng Giao Dịch Lên Cardano', 'Broadcast Transaction to Cardano')}
           </button>
 
-          {submitError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{submitError}</div>}
+          {submitError && <div style={{ fontSize: 11, color: '#fca5a5' }}>{localizeNotice(lang, submitError)}</div>}
 
           {submittedTxHash && (
             <div
@@ -2666,7 +2936,7 @@ const PopupApp: React.FC = () => {
                 wordBreak: 'break-all',
               }}
             >
-              Đã gửi lên mạng thành công!
+              {tr(lang, 'Đã gửi lên mạng thành công!', 'Transaction submitted successfully!')}
               <br />
               <a
                 href={`${explorerBaseUrl}${submittedTxHash}`}
@@ -2674,7 +2944,7 @@ const PopupApp: React.FC = () => {
                 rel="noreferrer"
                 style={{ color: '#7dd3fc' }}
               >
-                Xem trên Cardanoscan ({submittedTxHash.slice(0, 16)}...)
+                {tr(lang, 'Xem trên Cardanoscan', 'View on Cardanoscan')} ({submittedTxHash.slice(0, 16)}...)
               </a>
             </div>
           )}
@@ -2683,7 +2953,7 @@ const PopupApp: React.FC = () => {
 
       {/* Footer */}
       <div style={{ fontSize: 10, color: '#64748b', textAlign: 'center' }}>
-        {swStatus} • CIP-30 Ready (`window.cardano.vicardano`)
+        {localizeNotice(lang, swStatus)} • CIP-30 Ready (`window.cardano.vicardano`)
       </div>
     </div>
   );

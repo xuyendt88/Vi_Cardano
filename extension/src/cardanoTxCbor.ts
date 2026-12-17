@@ -12,6 +12,7 @@ import type {
   UtxoInputItem,
   WitnessPathDescriptor,
 } from '../../src/core/transaction.ts';
+import { verifyVkeyWitnessIntegrity } from '../../src/security/ed25519NonceGuard.ts';
 
 export type ExtensionStakingAction =
   | { kind: 'REGISTER'; stakeKeyHashHex: string }
@@ -922,6 +923,7 @@ export async function verifySignedTxWitnessesWebCrypto(
   }
 
   const msgBuf = toArrayBufferViewBytes(txHashBytes);
+  const seenNonceOwnerByR = new Map<string, string>();
   for (let i = 0; i < entries.length; i++) {
     try {
       const pubKey = await subtle.importKey(
@@ -943,6 +945,22 @@ export async function verifySignedTxWitnessesWebCrypto(
           txHashHex,
           witnessCount: entries.length,
           reason: `ED25519_VERIFY_FAILED: Chữ ký witness #${i} không hợp lệ với TxHash.`,
+        };
+      }
+      try {
+        verifyVkeyWitnessIntegrity({
+          txBodyHashBytes: txHashBytes,
+          signatureBytes: entries[i].signatureBytes,
+          vkeyPublicKeyHex: bytesToHex(entries[i].vkeyBytes),
+          verifySignatureFn: () => ok,
+          seenNonceOwnerByR,
+        });
+      } catch (integrityErr) {
+        return {
+          valid: false,
+          txHashHex,
+          witnessCount: entries.length,
+          reason: integrityErr instanceof Error ? integrityErr.message : String(integrityErr),
         };
       }
     } catch (err) {

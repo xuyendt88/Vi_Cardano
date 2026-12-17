@@ -1143,7 +1143,7 @@
             var dispatcher = resolveDispatcher();
             return dispatcher.useId();
           }
-          function useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) {
+          function useSyncExternalStore2(subscribe, getSnapshot, getServerSnapshot) {
             var dispatcher = resolveDispatcher();
             return dispatcher.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
           }
@@ -1893,7 +1893,7 @@
           exports.useReducer = useReducer;
           exports.useRef = useRef2;
           exports.useState = useState10;
-          exports.useSyncExternalStore = useSyncExternalStore;
+          exports.useSyncExternalStore = useSyncExternalStore2;
           exports.useTransition = useTransition;
           exports.version = ReactVersion;
           if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ !== "undefined" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop === "function") {
@@ -8065,12 +8065,12 @@
                 }
               }
             }
-            var listeners = accumulateTwoPhaseListeners(targetInst, eventType);
-            if (listeners.length > 0) {
+            var listeners2 = accumulateTwoPhaseListeners(targetInst, eventType);
+            if (listeners2.length > 0) {
               var event = new SyntheticCompositionEvent(eventType, domEventName, null, nativeEvent, nativeEventTarget);
               dispatchQueue.push({
                 event,
-                listeners
+                listeners: listeners2
               });
               if (fallbackData) {
                 event.data = fallbackData;
@@ -8141,12 +8141,12 @@
             if (!chars) {
               return null;
             }
-            var listeners = accumulateTwoPhaseListeners(targetInst, "onBeforeInput");
-            if (listeners.length > 0) {
+            var listeners2 = accumulateTwoPhaseListeners(targetInst, "onBeforeInput");
+            if (listeners2.length > 0) {
               var event = new SyntheticInputEvent("onBeforeInput", "beforeinput", null, nativeEvent, nativeEventTarget);
               dispatchQueue.push({
                 event,
-                listeners
+                listeners: listeners2
               });
               event.data = chars;
             }
@@ -8200,12 +8200,12 @@
           }
           function createAndAccumulateChangeEvent(dispatchQueue, inst, nativeEvent, target) {
             enqueueStateRestore(target);
-            var listeners = accumulateTwoPhaseListeners(inst, "onChange");
-            if (listeners.length > 0) {
+            var listeners2 = accumulateTwoPhaseListeners(inst, "onChange");
+            if (listeners2.length > 0) {
               var event = new SyntheticEvent("onChange", "change", null, nativeEvent, target);
               dispatchQueue.push({
                 event,
-                listeners
+                listeners: listeners2
               });
             }
           }
@@ -8703,12 +8703,12 @@
             var currentSelection = getSelection$1(activeElement$1);
             if (!lastSelection || !shallowEqual(lastSelection, currentSelection)) {
               lastSelection = currentSelection;
-              var listeners = accumulateTwoPhaseListeners(activeElementInst$1, "onSelect");
-              if (listeners.length > 0) {
+              var listeners2 = accumulateTwoPhaseListeners(activeElementInst$1, "onSelect");
+              if (listeners2.length > 0) {
                 var event = new SyntheticEvent("onSelect", "select", null, nativeEvent, nativeEventTarget);
                 dispatchQueue.push({
                   event,
-                  listeners
+                  listeners: listeners2
                 });
                 event.target = activeElement$1;
               }
@@ -8982,8 +8982,8 @@
           function processDispatchQueue(dispatchQueue, eventSystemFlags) {
             var inCapturePhase = (eventSystemFlags & IS_CAPTURE_PHASE) !== 0;
             for (var i = 0; i < dispatchQueue.length; i++) {
-              var _dispatchQueue$i = dispatchQueue[i], event = _dispatchQueue$i.event, listeners = _dispatchQueue$i.listeners;
-              processDispatchQueueItemsInOrder(event, listeners, inCapturePhase);
+              var _dispatchQueue$i = dispatchQueue[i], event = _dispatchQueue$i.event, listeners2 = _dispatchQueue$i.listeners;
+              processDispatchQueueItemsInOrder(event, listeners2, inCapturePhase);
             }
             rethrowCaughtError();
           }
@@ -9127,7 +9127,7 @@
           function accumulateSinglePhaseListeners(targetFiber, reactName, nativeEventType, inCapturePhase, accumulateTargetOnly, nativeEvent) {
             var captureName = reactName !== null ? reactName + "Capture" : null;
             var reactEventName = inCapturePhase ? captureName : reactName;
-            var listeners = [];
+            var listeners2 = [];
             var instance = targetFiber;
             var lastHostComponent = null;
             while (instance !== null) {
@@ -9137,7 +9137,7 @@
                 if (reactEventName !== null) {
                   var listener = getListener(instance, reactEventName);
                   if (listener != null) {
-                    listeners.push(createDispatchListener(instance, listener, lastHostComponent));
+                    listeners2.push(createDispatchListener(instance, listener, lastHostComponent));
                   }
                 }
               }
@@ -9146,11 +9146,11 @@
               }
               instance = instance.return;
             }
-            return listeners;
+            return listeners2;
           }
           function accumulateTwoPhaseListeners(targetFiber, reactName) {
             var captureName = reactName + "Capture";
-            var listeners = [];
+            var listeners2 = [];
             var instance = targetFiber;
             while (instance !== null) {
               var _instance3 = instance, stateNode = _instance3.stateNode, tag = _instance3.tag;
@@ -9158,16 +9158,16 @@
                 var currentTarget = stateNode;
                 var captureListener = getListener(instance, captureName);
                 if (captureListener != null) {
-                  listeners.unshift(createDispatchListener(instance, captureListener, currentTarget));
+                  listeners2.unshift(createDispatchListener(instance, captureListener, currentTarget));
                 }
                 var bubbleListener = getListener(instance, reactName);
                 if (bubbleListener != null) {
-                  listeners.push(createDispatchListener(instance, bubbleListener, currentTarget));
+                  listeners2.push(createDispatchListener(instance, bubbleListener, currentTarget));
                 }
               }
               instance = instance.return;
             }
-            return listeners;
+            return listeners2;
           }
           function getParent(inst) {
             if (inst === null) {
@@ -9212,7 +9212,7 @@
           }
           function accumulateEnterLeaveListenersForEvent(dispatchQueue, event, target, common, inCapturePhase) {
             var registrationName = event._reactName;
-            var listeners = [];
+            var listeners2 = [];
             var instance = target;
             while (instance !== null) {
               if (instance === common) {
@@ -9227,21 +9227,21 @@
                 if (inCapturePhase) {
                   var captureListener = getListener(instance, registrationName);
                   if (captureListener != null) {
-                    listeners.unshift(createDispatchListener(instance, captureListener, currentTarget));
+                    listeners2.unshift(createDispatchListener(instance, captureListener, currentTarget));
                   }
                 } else if (!inCapturePhase) {
                   var bubbleListener = getListener(instance, registrationName);
                   if (bubbleListener != null) {
-                    listeners.push(createDispatchListener(instance, bubbleListener, currentTarget));
+                    listeners2.push(createDispatchListener(instance, bubbleListener, currentTarget));
                   }
                 }
               }
               instance = instance.return;
             }
-            if (listeners.length !== 0) {
+            if (listeners2.length !== 0) {
               dispatchQueue.push({
                 event,
-                listeners
+                listeners: listeners2
               });
             }
           }
@@ -23587,11 +23587,11 @@
   });
 
   // web-harness/main.tsx
-  var import_react11 = __toESM(require_react());
+  var import_react12 = __toESM(require_react());
   var import_client = __toESM(require_client());
 
   // src/ColdApp.tsx
-  var import_react7 = __toESM(require_react());
+  var import_react8 = __toESM(require_react());
 
   // web-harness/rn-web-stub.tsx
   var import_react = __toESM(require_react());
@@ -23847,7 +23847,7 @@ ${message}` : title);
   }
 
   // src/screens/ColdWalletScreen.tsx
-  var import_react3 = __toESM(require_react());
+  var import_react4 = __toESM(require_react());
 
   // web-harness/csl-browser-stub.js
   var noopObj = new Proxy(
@@ -24392,15 +24392,15 @@ ${message}` : title);
       this.H = SHA256_IV[7] | 0;
     }
     get() {
-      const { A, B, C, D: D2, E, F, G, H } = this;
-      return [A, B, C, D2, E, F, G, H];
+      const { A, B, C, D: D3, E, F, G, H } = this;
+      return [A, B, C, D3, E, F, G, H];
     }
     // prettier-ignore
-    set(A, B, C, D2, E, F, G, H) {
+    set(A, B, C, D3, E, F, G, H) {
       this.A = A | 0;
       this.B = B | 0;
       this.C = C | 0;
-      this.D = D2 | 0;
+      this.D = D3 | 0;
       this.E = E | 0;
       this.F = F | 0;
       this.G = G | 0;
@@ -24416,7 +24416,7 @@ ${message}` : title);
         const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
         SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
       }
-      let { A, B, C, D: D2, E, F, G, H } = this;
+      let { A, B, C, D: D3, E, F, G, H } = this;
       for (let i = 0; i < 64; i++) {
         const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
         const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
@@ -24425,8 +24425,8 @@ ${message}` : title);
         H = G;
         G = F;
         F = E;
-        E = D2 + T1 | 0;
-        D2 = C;
+        E = D3 + T1 | 0;
+        D3 = C;
         C = B;
         B = A;
         A = T1 + T2 | 0;
@@ -24434,12 +24434,12 @@ ${message}` : title);
       A = A + this.A | 0;
       B = B + this.B | 0;
       C = C + this.C | 0;
-      D2 = D2 + this.D | 0;
+      D3 = D3 + this.D | 0;
       E = E + this.E | 0;
       F = F + this.F | 0;
       G = G + this.G | 0;
       H = H + this.H | 0;
-      this.set(A, B, C, D2, E, F, G, H);
+      this.set(A, B, C, D3, E, F, G, H);
     }
     roundClean() {
       clean(SHA256_W);
@@ -27058,16 +27058,86 @@ zoo`.split("\n");
   function harden(num) {
     return 2147483648 + num;
   }
-  function generateSeedPhrase(wordCountOrStrength = 24) {
-    let strength = 256;
-    if (wordCountOrStrength === 12 || wordCountOrStrength === 128) {
-      strength = 128;
-    } else if (wordCountOrStrength === 24 || wordCountOrStrength === 256) {
-      strength = 256;
-    } else {
-      throw new Error("\u0110\u1ED9 d\xE0i seed phrase ch\u1EC9 h\u1ED7 tr\u1EE3 12 ho\u1EB7c 24 t\u1EEB.");
+  function resolveEntropyStrength(wordCountOrStrength = 24) {
+    if (wordCountOrStrength === 12 || wordCountOrStrength === 128) return 128;
+    if (wordCountOrStrength === 15 || wordCountOrStrength === 160) return 160;
+    if (wordCountOrStrength === 24 || wordCountOrStrength === 256) return 256;
+    throw new Error("\u0110\u1ED9 d\xE0i seed phrase ch\u1EC9 h\u1ED7 tr\u1EE3 12, 15 ho\u1EB7c 24 t\u1EEB.");
+  }
+  function assertHealthyEntropy(entropy) {
+    if (entropy.length < 16) {
+      throw new Error("WEAK_ENTROPY: K\xEDch th\u01B0\u1EDBc entropy ph\u1EA3i >= 16 bytes (128-bit).");
     }
-    return generateMnemonic(wordlist, strength);
+    const freq = /* @__PURE__ */ new Map();
+    let allZero = true;
+    let allOnes = true;
+    let maxFreq = 0;
+    for (let i = 0; i < entropy.length; i++) {
+      const b = entropy[i];
+      if (b !== 0) allZero = false;
+      if (b !== 255) allOnes = false;
+      const count = (freq.get(b) ?? 0) + 1;
+      freq.set(b, count);
+      if (count > maxFreq) maxFreq = count;
+    }
+    if (allZero || allOnes) {
+      throw new Error("WEAK_ENTROPY: Ph\xE1t hi\u1EC7n b\u1ED9 \u0111\u1EC7m entropy \u0111\u1ED3ng nh\u1EA5t b\u1EA5t th\u01B0\u1EDDng.");
+    }
+    const minUnique = Math.min(8, Math.floor(entropy.length / 2));
+    if (freq.size < minUnique || maxFreq > Math.floor(entropy.length / 2)) {
+      throw new Error("WEAK_ENTROPY: Ngu\u1ED3n sinh ng\u1EABu nhi\xEAn thi\u1EBFu \u0111a d\u1EA1ng byte.");
+    }
+  }
+  function generateSeedPhrase(wordCountOrStrength = 24) {
+    const strength = resolveEntropyStrength(wordCountOrStrength);
+    const mnemonic = generateMnemonic(wordlist, strength);
+    const entropy = mnemonicToEntropy(mnemonic, wordlist);
+    try {
+      assertHealthyEntropy(entropy);
+      return mnemonic;
+    } finally {
+      entropy.fill(0);
+    }
+  }
+  function generateSeedPhraseWithUserEntropy(wordCountOrStrength = 24, userExtraEntropy) {
+    const strength = resolveEntropyStrength(wordCountOrStrength);
+    const cleanExtra = (userExtraEntropy ?? "").trim();
+    if (!cleanExtra) {
+      return generateSeedPhrase(strength);
+    }
+    const compactChars = cleanExtra.replace(/\s+/g, "");
+    const uniqueChars = new Set(compactChars.split(""));
+    if (compactChars.length < 8 || uniqueChars.size < 4) {
+      throw new Error(
+        "WEAK_USER_ENTROPY: Chu\u1ED7i entropy tr\u1ED9n th\xEAm c\u1EA7n \xEDt nh\u1EA5t 8 k\xFD t\u1EF1 kh\xF4ng tr\u1EAFng v\xE0 >= 4 k\xFD t\u1EF1 kh\xE1c nhau."
+      );
+    }
+    const rng = globalThis.crypto;
+    if (!rng || typeof rng.getRandomValues !== "function") {
+      throw new Error("CSPRNG_UNAVAILABLE: Thi\u1EBFu crypto.getRandomValues \u0111\u1EC3 tr\u1ED9n entropy k\xE9p.");
+    }
+    const osRandom = new Uint8Array(32);
+    rng.getRandomValues(osRandom);
+    assertHealthyEntropy(osRandom);
+    const userDigest = sha256(new TextEncoder().encode(cleanExtra));
+    const domainPrefix = new TextEncoder().encode("VI_CARDANO_DOUBLE_ENTROPY_V1|");
+    const combined = new Uint8Array(domainPrefix.length + osRandom.length + userDigest.length);
+    combined.set(domainPrefix, 0);
+    combined.set(osRandom, domainPrefix.length);
+    combined.set(userDigest, domainPrefix.length + osRandom.length);
+    const mixed = sha256(combined);
+    const byteLen = strength / 8;
+    const finalEntropy = mixed.slice(0, byteLen);
+    try {
+      assertHealthyEntropy(finalEntropy);
+      return entropyToMnemonic(finalEntropy, wordlist);
+    } finally {
+      osRandom.fill(0);
+      userDigest.fill(0);
+      combined.fill(0);
+      mixed.fill(0);
+      finalEntropy.fill(0);
+    }
   }
   function isValidSeedPhrase(mnemonic) {
     const normalized = mnemonic.trim().toLowerCase().replace(/\s+/g, " ");
@@ -28101,6 +28171,137 @@ zoo`.split("\n");
     }
   }
 
+  // src/security/ed25519NonceGuard.ts
+  var P = (1n << 255n) - 19n;
+  var ED25519_ORDER = 7237005577332262213973186563042994240857116359379907606001950938285454250989n;
+  function modP(x) {
+    return (x % P + P) % P;
+  }
+  function modPow(base, exp, m) {
+    let res = 1n;
+    let b = (base % m + m) % m;
+    let e = exp;
+    while (e > 0n) {
+      if (e & 1n) res = res * b % m;
+      e >>= 1n;
+      b = b * b % m;
+    }
+    return res;
+  }
+  function modInvP(a) {
+    return modPow(a, P - 2n, P);
+  }
+  var D = modP(-121665n * modInvP(121666n));
+  var SQRT_M1 = modPow(2n, (P - 1n) / 4n, P);
+  var ZERO_PT = [0n, 1n, 1n, 0n];
+  function recoverBaseX(y) {
+    const y2 = modP(y * y);
+    const u = modP(y2 - 1n);
+    const v = modP(D * y2 + 1n);
+    const v3 = modP(v * v * v);
+    const v7 = modP(v3 * v3 * v);
+    let x = modP(u * v3 * modPow(modP(u * v7), (P - 5n) / 8n, P));
+    if (modP(v * x * x) !== u) {
+      x = modP(x * SQRT_M1);
+    }
+    if ((x & 1n) !== 0n) {
+      x = modP(-x);
+    }
+    return x;
+  }
+  var GY = modP(4n * modInvP(5n));
+  var GX = recoverBaseX(GY);
+  var BASE_G = [GX, GY, 1n, modP(GX * GY)];
+  function addPoints(p1, p2) {
+    const [x1, y1, z1, t1] = p1;
+    const [x2, y2, z2, t2] = p2;
+    const a = modP((y1 - x1) * (y2 - x2));
+    const b = modP((y1 + x1) * (y2 + x2));
+    const c = modP(2n * D * t1 * t2);
+    const d = modP(2n * z1 * z2);
+    const e = modP(b - a);
+    const f = modP(d - c);
+    const g = modP(d + c);
+    const h = modP(b + a);
+    return [modP(e * f), modP(g * h), modP(f * g), modP(e * h)];
+  }
+  function scalarMulBase(scalar) {
+    let acc = ZERO_PT;
+    let cur = BASE_G;
+    let k = scalar;
+    while (k > 0n) {
+      if (k & 1n) acc = addPoints(acc, cur);
+      cur = addPoints(cur, cur);
+      k >>= 1n;
+    }
+    return acc;
+  }
+  function encodePointHex(pt) {
+    const zInv = modInvP(pt[2]);
+    const x = modP(pt[0] * zInv);
+    const y = modP(pt[1] * zInv);
+    const out = new Uint8Array(32);
+    let rem = y;
+    for (let i = 0; i < 32; i++) {
+      out[i] = Number(rem & 0xffn);
+      rem >>= 8n;
+    }
+    if ((x & 1n) === 1n) {
+      out[31] |= 128;
+    }
+    return Array.from(out).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function leBytesToBigInt(bytes) {
+    let acc = 0n;
+    for (let i = bytes.length - 1; i >= 0; i--) {
+      acc = acc << 8n | BigInt(bytes[i]);
+    }
+    return acc;
+  }
+  function toHexLower(bytes) {
+    return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function computeSecondFiWeakNonceHex(messageBytes) {
+    const digest = sha512(messageBytes);
+    const rWeak = leBytesToBigInt(digest) % ED25519_ORDER;
+    return encodePointHex(scalarMulBase(rWeak));
+  }
+  function verifyVkeyWitnessIntegrity(input) {
+    const { txBodyHashBytes, signatureBytes, vkeyPublicKeyHex, verifySignatureFn, seenNonceOwnerByR } = input;
+    if (signatureBytes.length !== 64) {
+      throw new Error(
+        `INVALID_SIGNATURE_LENGTH: \u0110\u1ED9 d\xE0i ch\u1EEF k\xFD Ed25519 ph\u1EA3i l\xE0 64 bytes (nh\u1EADn ${signatureBytes.length}).`
+      );
+    }
+    const rBytes = signatureBytes.slice(0, 32);
+    const sBytes = signatureBytes.slice(32, 64);
+    if (rBytes.every((b) => b === 0) || sBytes.every((b) => b === 0)) {
+      throw new Error("INVALID_ZERO_SIGNATURE: Th\xE0nh ph\u1EA7n R ho\u1EB7c S c\u1EE7a ch\u1EEF k\xFD b\u1EB1ng 0.");
+    }
+    if (!verifySignatureFn()) {
+      throw new Error(
+        "ED25519_SELF_VERIFY_FAILED: Ch\u1EEF k\xFD v\u1EEBa t\u1EA1o kh\xF4ng kh\u1EDBp kh\xF3a c\xF4ng khai tr\xEAn TxBodyHash."
+      );
+    }
+    const rHex = toHexLower(rBytes);
+    const weakRHex = computeSecondFiWeakNonceHex(txBodyHashBytes);
+    if (rHex === weakRHex) {
+      throw new Error(
+        "SECONDFI_WEAK_NONCE_DETECTED: Ph\xE1t hi\u1EC7n ch\u1EEF k\xFD d\xF9ng nonce c\xF4ng khai SHA-512(M) \u2014 ch\u1EB7n xu\u1EA5t QR 2 \u0111\u1EC3 b\u1EA3o v\u1EC7 Private Key!"
+      );
+    }
+    if (seenNonceOwnerByR) {
+      const normalizedVkey = vkeyPublicKeyHex.trim().toLowerCase();
+      const existingOwner = seenNonceOwnerByR.get(rHex);
+      if (existingOwner && existingOwner !== normalizedVkey) {
+        throw new Error(
+          "ED25519_NONCE_REUSE_DETECTED: Hai kh\xF3a k\xFD kh\xE1c nhau t\u1EA1o c\xF9ng nonce R trong m\u1ED9t giao d\u1ECBch."
+        );
+      }
+      seenNonceOwnerByR.set(rHex, normalizedVkey);
+    }
+  }
+
   // src/core/coldSigner.ts
   function validateAndResolveTxNetwork(tx, expectedNetwork) {
     const { bodyNetwork, inferredNetwork, hasMixedNetworks } = detectNetworksFromTx(tx);
@@ -28126,6 +28327,39 @@ zoo`.split("\n");
       );
     }
     return network;
+  }
+  function safeFreeWasm(obj) {
+    if (obj && typeof obj.free === "function") {
+      try {
+        obj.free();
+      } catch {
+      }
+    }
+  }
+  function createVerifiedVkeyWitness(txBodyHash, txBodyHashBytes, signingKey, seenNonceOwnerByR) {
+    const witness = make_vkey_witness(txBodyHash, signingKey);
+    const sig = witness.signature();
+    const pub = signingKey.to_public();
+    try {
+      const sigBytes = sig.to_bytes();
+      if (sigBytes.length > 0) {
+        const pubHex = Buffer.from(pub.as_bytes()).toString("hex");
+        verifyVkeyWitnessIntegrity({
+          txBodyHashBytes,
+          signatureBytes: sigBytes,
+          vkeyPublicKeyHex: pubHex,
+          verifySignatureFn: () => pub.verify(txBodyHashBytes, sig),
+          seenNonceOwnerByR
+        });
+      }
+      return witness;
+    } catch (err) {
+      safeFreeWasm(witness);
+      throw err;
+    } finally {
+      safeFreeWasm(sig);
+      safeFreeWasm(pub);
+    }
   }
   function signRawTransactionMultiPathOffline(params) {
     const tx = Transaction.from_hex(params.rawTxHex.trim());
@@ -28160,6 +28394,8 @@ zoo`.split("\n");
       pushPath(2, 0);
     }
     const txBodyHash = hash_transaction(txBody);
+    const txBodyHashBytes = txBodyHash.to_bytes();
+    const seenNonceOwnerByR = /* @__PURE__ */ new Map();
     const witnessSet = tx.witness_set();
     let vkeyWitnesses = witnessSet.vkeys();
     if (!vkeyWitnesses) {
@@ -28173,7 +28409,12 @@ zoo`.split("\n");
         p.addressIndex
       );
       try {
-        const witness = make_vkey_witness(txBodyHash, signingKey);
+        const witness = createVerifiedVkeyWitness(
+          txBodyHash,
+          txBodyHashBytes,
+          signingKey,
+          seenNonceOwnerByR
+        );
         vkeyWitnesses.add(witness);
         safeFree(witness);
       } finally {
@@ -28518,25 +28759,142 @@ zoo`.split("\n");
 
   // src/components/AddressHighlight.tsx
   var import_react2 = __toESM(require_react());
-  var AddressHighlight = ({ label, address }) => {
+
+  // src/security/addressVisualGuard.ts
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function computeAddressVisualFingerprint(address) {
     const clean2 = address.trim();
-    if (!clean2) return null;
-    if (clean2.length <= 16) {
-      return /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.wrap }, label ? /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.label }, label) : null, /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, clean2));
+    const digest = sha256(new TextEncoder().encode(clean2));
+    const hex = bytesToHex(digest);
+    const tag4 = hex.slice(0, 4).toUpperCase();
+    const hue = (digest[2] << 8 | digest[3]) % 360;
+    const badgeBg = `hsl(${hue}, 45%, 20%)`;
+    const badgeBorder = `hsl(${hue}, 70%, 55%)`;
+    const badgeText = `hsl(${hue}, 90%, 84%)`;
+    if (clean2.length <= 24) {
+      return {
+        cleanAddress: clean2,
+        tag4,
+        badgeBg,
+        badgeBorder,
+        badgeText,
+        isLong: false,
+        head: clean2,
+        beforeMid: "",
+        mid: "",
+        afterMid: "",
+        tail: ""
+      };
     }
     const head = clean2.slice(0, 6);
-    const middle = clean2.slice(6, -6);
     const tail = clean2.slice(-6);
-    return /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.wrap }, label ? /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.label }, label) : null, /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.row }, /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, head), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.middle, selectable: true }, middle), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, tail)));
+    const body = clean2.slice(6, -6);
+    const midLen = Math.min(6, Math.max(0, body.length));
+    const midStart = Math.max(0, Math.floor((body.length - midLen) / 2));
+    return {
+      cleanAddress: clean2,
+      tag4,
+      badgeBg,
+      badgeBorder,
+      badgeText,
+      isLong: true,
+      head,
+      beforeMid: body.slice(0, midStart),
+      mid: body.slice(midStart, midStart + midLen),
+      afterMid: body.slice(midStart + midLen),
+      tail
+    };
+  }
+  function extractBech32PrefixAndPayload(addr) {
+    const clean2 = addr.trim().toLowerCase();
+    const idx = clean2.indexOf("1");
+    if (idx <= 0) {
+      return { prefix: "", payload: clean2 };
+    }
+    return {
+      prefix: clean2.slice(0, idx + 1),
+      payload: clean2.slice(idx + 1)
+    };
+  }
+  function detectAddressPoisoningLookalike(candidateAddress, knownAddresses) {
+    const cleanCandidate = candidateAddress.trim();
+    if (cleanCandidate.length < 24) {
+      return { isSuspiciousLookalike: false };
+    }
+    const candLower = cleanCandidate.toLowerCase();
+    const candParts = extractBech32PrefixAndPayload(candLower);
+    if (candParts.payload.length < 16) {
+      return { isSuspiciousLookalike: false };
+    }
+    for (const known of knownAddresses) {
+      const cleanKnown = known.trim();
+      if (!cleanKnown) continue;
+      const knownLower = cleanKnown.toLowerCase();
+      if (knownLower === candLower) {
+        return { isSuspiciousLookalike: false };
+      }
+      const knownParts = extractBech32PrefixAndPayload(knownLower);
+      if (candParts.prefix !== knownParts.prefix || knownParts.payload.length < 16) {
+        continue;
+      }
+      const sameHead = candParts.payload.slice(0, 5) === knownParts.payload.slice(0, 5);
+      const sameTail = candParts.payload.slice(-5) === knownParts.payload.slice(-5);
+      if (sameHead && sameTail) {
+        return {
+          isSuspiciousLookalike: true,
+          matchedAddress: cleanKnown
+        };
+      }
+    }
+    return { isSuspiciousLookalike: false };
+  }
+
+  // src/components/AddressHighlight.tsx
+  var AddressHighlight = ({ label, address }) => {
+    const fp = computeAddressVisualFingerprint(address);
+    if (!fp.cleanAddress) return null;
+    return /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.wrap }, /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.labelRow }, label ? /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.label }, label) : null, /* @__PURE__ */ import_react2.default.createElement(
+      Text,
+      {
+        style: [
+          styles.tagBadge,
+          {
+            backgroundColor: fp.badgeBg,
+            borderColor: fp.badgeBorder,
+            color: fp.badgeText
+          }
+        ],
+        selectable: true
+      },
+      "#",
+      fp.tag4
+    )), !fp.isLong ? /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, fp.head) : /* @__PURE__ */ import_react2.default.createElement(View, { style: styles.row }, /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, fp.head), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.middle, selectable: true }, fp.beforeMid), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlightMid, selectable: true }, fp.mid), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.middle, selectable: true }, fp.afterMid), /* @__PURE__ */ import_react2.default.createElement(Text, { style: styles.highlight, selectable: true }, fp.tail)));
   };
   var styles = StyleSheet.create({
     wrap: {
       marginTop: 4,
-      gap: 2
+      gap: 3
+    },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 6
     },
     label: {
       fontSize: 11,
       color: "#94a3b8"
+    },
+    tagBadge: {
+      fontSize: 10,
+      fontWeight: "800",
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+      borderWidth: 1,
+      fontFamily: "monospace"
     },
     row: {
       flexDirection: "row",
@@ -28548,6 +28906,15 @@ zoo`.split("\n");
       fontWeight: "700",
       color: "#fde68a",
       backgroundColor: "#451a03",
+      paddingHorizontal: 3,
+      paddingVertical: 1,
+      borderRadius: 4
+    },
+    highlightMid: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: "#bae6fd",
+      backgroundColor: "#0c4a6e",
       paddingHorizontal: 3,
       paddingVertical: 1,
       borderRadius: 4
@@ -28609,6 +28976,144 @@ zoo`.split("\n");
     return { copied: true, autoClearScheduled: ttlMs > 0 };
   }
 
+  // src/i18n/walletI18n.ts
+  var import_react3 = __toESM(require_react());
+  var STORAGE_KEY = "vi_cardano_lang";
+  var listeners = /* @__PURE__ */ new Set();
+  function readInitialLanguage() {
+    try {
+      const g = globalThis;
+      const saved = g.localStorage?.getItem?.(STORAGE_KEY);
+      if (saved === "en" || saved === "vi") {
+        return saved;
+      }
+    } catch {
+    }
+    return "vi";
+  }
+  var currentLanguage = readInitialLanguage();
+  function getWalletLanguage() {
+    return currentLanguage;
+  }
+  function setWalletLanguage(next) {
+    if (next !== "vi" && next !== "en") return;
+    if (currentLanguage === next) return;
+    currentLanguage = next;
+    try {
+      const g = globalThis;
+      g.localStorage?.setItem?.(STORAGE_KEY, next);
+    } catch {
+    }
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+  function subscribeLanguage(listener) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+  function useWalletLanguage() {
+    const lang = (0, import_react3.useSyncExternalStore)(
+      subscribeLanguage,
+      getWalletLanguage,
+      getWalletLanguage
+    );
+    return [lang, setWalletLanguage];
+  }
+  function tr(lang, vi, en) {
+    return lang === "en" ? en : vi;
+  }
+  var EXACT_AND_FRAGMENT_EN_MAP = [
+    ["MV3 Service Worker s\u1EB5n s\xE0ng", "MV3 Service Worker Ready"],
+    ["MV3 OK \u2022 WATCH_ONLY \u2022 hasPrivateKeys=false", "MV3 OK \u2022 WATCH_ONLY \u2022 hasPrivateKeys=false"],
+    ["MV3 ch\u01B0a s\u1EB5n s\xE0ng", "MV3 not ready"],
+    [
+      "Origin ch\u01B0a \u0111\u01B0\u1EE3c c\u1EA5p quy\u1EC1n CIP-30. H\xE3y g\u1ECDi enable() tr\u01B0\u1EDBc.",
+      "Origin is not authorized for CIP-30. Call enable() first."
+    ],
+    [
+      "\u0110ang c\xF3 m\u1ED9t y\xEAu c\u1EA7u dApp kh\xE1c ch\u1EDD x\u1EED l\xFD trong Vi_Cardano.",
+      "Another dApp request is awaiting approval in Vi_Cardano."
+    ],
+    ["Ng\u01B0\u1EDDi d\xF9ng \u0111\xE3 t\u1EEB ch\u1ED1i y\xEAu c\u1EA7u dApp.", "User rejected the dApp request."],
+    [
+      "H\u1ED3 s\u01A1 \u0111ang kh\xF3a PIN. Vui l\xF2ng nh\u1EADp m\xE3 PIN \u0111\u1EC3 m\u1EDF kh\xF3a ch\u1EC9nh s\u1EEDa.",
+      "Profile is locked by PIN. Please enter your PIN to unlock editing."
+    ],
+    [
+      "Ch\u1ED1ng k\xFD m\xF9: Giao d\u1ECBch c\xF3 thao t\xE1c mint/burn token \u2014 V\xED L\u1EA1nh kh\xF4ng cho ph\xE9p k\xFD.",
+      "Anti-Blind-Signing: Transaction contains mint/burn assets \u2014 Cold Wallet blocks signing."
+    ],
+    [
+      "Ch\u1ED1ng k\xFD m\xF9: Giao d\u1ECBch ch\u1EE9a Smart Contract / Plutus / Collateral / Redeemer \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Anti-Blind-Signing: Transaction contains Smart Contract / Plutus / Collateral / Redeemer \u2014 Cold Wallet blocks signing."
+    ],
+    [
+      "Ch\u1ED1ng k\xFD m\xF9: Giao d\u1ECBch ch\u1EE9a Required Signers / Script Witness \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Anti-Blind-Signing: Transaction contains Required Signers / Script Witness \u2014 Cold Wallet blocks signing."
+    ],
+    [
+      "Giao d\u1ECBch ch\u1EE9a ch\u1EE9ng ch\u1EC9 l\u1EA1 ho\u1EB7c ch\u01B0a h\u1ED7 tr\u1EE3 gi\u1EA3i m\xE3 minh b\u1EA1ch tr\xEAn V\xED L\u1EA1nh.",
+      "Transaction contains unknown or unsupported certificates for transparent Cold Wallet review."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 d\u1EEF li\u1EC7u \u0111\xEDnh k\xE8m (Auxiliary Data / Metadata Hash) \u2014 h\xE3y ki\u1EC3m tra k\u1EF9 tr\u01B0\u1EDBc khi k\xFD.",
+      "Transaction includes Auxiliary Data / Metadata Hash \u2014 review carefully before signing."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 chuy\u1EC3n Native Token / NFT \u2014 h\xE3y ki\u1EC3m tra k\u1EF9 Policy ID v\xE0 Asset Name tr\u01B0\u1EDBc khi k\xFD.",
+      "Transaction transfers Native Token / NFT \u2014 carefully verify Policy ID and Asset Name before signing."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 l\u1EC7nh Mint/Burn token \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Transaction contains token Mint/Burn \u2014 blocked by Cold Wallet."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 Plutus Script / Script Data Hash \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Transaction contains Plutus Script / Script Data Hash \u2014 blocked by Cold Wallet."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 ch\u1EE9ng ch\u1EC9 ch\u01B0a h\u1ED7 tr\u1EE3 \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Transaction contains unsupported certificates \u2014 blocked by Cold Wallet."
+    ],
+    [
+      "Giao d\u1ECBch c\xF3 Required Signers ngo\xE0i danh s\xE1ch chu\u1EA9n \u2014 V\xED L\u1EA1nh ch\u1EB7n k\xFD.",
+      "Transaction contains non-standard Required Signers \u2014 blocked by Cold Wallet."
+    ],
+    [
+      "Giao d\u1ECBch dApp c\xF3 ch\u1EE9a Native Token / NFT trong output \u2014 h\xE3y ki\u1EC3m tra k\u1EF9 Policy ID.",
+      "dApp transaction contains Native Token / NFT outputs \u2014 carefully verify Policy ID."
+    ],
+    [
+      "L\u01B0u \xFD (Anti-Change-Hijack): Giao d\u1ECBch kh\xF4ng tr\u1EA3 ti\u1EC1n th\u1ED1i v\u1EC1 \u0111\u1ECBa ch\u1EC9 trong Account xPub c\u1EE7a b\u1EA1n \u2014 h\xE3y ki\u1EC3m tra k\u1EF9 t\u1EA5t c\u1EA3 \u0111\u1ECBa ch\u1EC9 nh\u1EADn.",
+      "Notice (Anti-Change-Hijack): No change output returns to your Account xPub addresses \u2014 verify every recipient output carefully."
+    ],
+    [
+      "\u0110\xE3 b\u1EADt kh\xF3a PIN b\u1EA3o v\u1EC7 h\u1ED3 s\u01A1 th\xE0nh c\xF4ng (PBKDF2-SHA256).",
+      "Profile PIN protection enabled (PBKDF2-SHA256)."
+    ],
+    ["\u0110\xE3 m\u1EDF kh\xF3a ch\u1EC9nh s\u1EEDa h\u1ED3 s\u01A1 Watch-Only.", "Watch-Only profile editing unlocked."],
+    ["\u0110\xE3 kh\xF3a h\u1ED3 s\u01A1 Watch-Only.", "Watch-Only profile locked."],
+    ["\u0110\xE3 g\u1EE1 kh\xF3a PIN b\u1EA3o v\u1EC7 h\u1ED3 s\u01A1.", "Profile PIN lock removed."],
+    ["\u0110\xE3 ng\u1EAFt k\u1EBFt n\u1ED1i dApp.", "dApp disconnected."],
+    [
+      "\u0110\xE3 t\u1EF1 \u0111\u1ED9ng x\xF3a kh\xF3a t\u1EA1m kh\u1ECFi b\u1ED9 nh\u1EDB sau 3 ph\xFAt \u0111\u1EC3 b\u1EA3o v\u1EC7 v\xED l\u1EA1nh.",
+      "Temporary key cleared from RAM after 3 minutes to protect Cold Wallet."
+    ]
+  ];
+  function localizeNotice(lang, message) {
+    if (lang === "vi" || !message) return message;
+    let out = message;
+    for (const [viFrag, enFrag] of EXACT_AND_FRAGMENT_EN_MAP) {
+      if (out.includes(viFrag)) {
+        out = out.split(viFrag).join(enFrag);
+      }
+    }
+    return out;
+  }
+
   // src/screens/ColdWalletScreen.tsx
   function lovelaceToAdaDisplay(lovelaceStr) {
     try {
@@ -28626,15 +29131,17 @@ zoo`.split("\n");
     onRenderSignedQr,
     onRenderXpubQr
   }) => {
-    const [strength, setStrength] = (0, import_react3.useState)(256);
-    const [accountIndexInput, setAccountIndexInput] = (0, import_react3.useState)("0");
-    const [addressIndexInput, setAddressIndexInput] = (0, import_react3.useState)("0");
-    const [seedWords, setSeedWords] = (0, import_react3.useState)([]);
-    const [wordQuery, setWordQuery] = (0, import_react3.useState)("");
-    const [quickImportText, setQuickImportText] = (0, import_react3.useState)("");
-    const [seedVisible, setSeedVisible] = (0, import_react3.useState)(false);
-    const expectedWordCount = strength === 128 ? 12 : 24;
-    const wordSuggestions = (0, import_react3.useMemo)(() => suggestBip39Words(wordQuery, 6), [wordQuery]);
+    const [lang] = useWalletLanguage();
+    const [strength, setStrength] = (0, import_react4.useState)(256);
+    const [accountIndexInput, setAccountIndexInput] = (0, import_react4.useState)("0");
+    const [addressIndexInput, setAddressIndexInput] = (0, import_react4.useState)("0");
+    const [seedWords, setSeedWords] = (0, import_react4.useState)([]);
+    const [wordQuery, setWordQuery] = (0, import_react4.useState)("");
+    const [quickImportText, setQuickImportText] = (0, import_react4.useState)("");
+    const [userEntropyInput, setUserEntropyInput] = (0, import_react4.useState)("");
+    const [seedVisible, setSeedVisible] = (0, import_react4.useState)(false);
+    const expectedWordCount = strength === 128 ? 12 : strength === 160 ? 15 : 24;
+    const wordSuggestions = (0, import_react4.useMemo)(() => suggestBip39Words(wordQuery, 6), [wordQuery]);
     const wipeSeedFromMemory = () => {
       setSeedWords((prev) => {
         prev.fill("");
@@ -28644,19 +29151,19 @@ zoo`.split("\n");
       setQuickImportText("");
       setSeedVisible(false);
     };
-    (0, import_react3.useEffect)(() => {
+    (0, import_react4.useEffect)(() => {
       if (seedWords.length === 0) return;
       const timer = setTimeout(() => {
         wipeSeedFromMemory();
       }, 3 * 60 * 1e3);
       return () => clearTimeout(timer);
     }, [seedWords]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react4.useEffect)(() => {
       setPublicAddresses(null);
       setShowXpubQr(false);
       setSignedPayload(null);
     }, [network]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react4.useEffect)(() => {
       return () => {
         setSeedWords((prev) => {
           prev.fill("");
@@ -28667,31 +29174,31 @@ zoo`.split("\n");
         setSeedVisible(false);
       };
     }, []);
-    const [publicAddresses, setPublicAddresses] = (0, import_react3.useState)(null);
-    const [showXpubQr, setShowXpubQr] = (0, import_react3.useState)(false);
-    const [clipboardNotice, setClipboardNotice] = (0, import_react3.useState)("");
-    const [qrInputText, setQrInputText] = (0, import_react3.useState)("");
-    const [rawTxHex, setRawTxHex] = (0, import_react3.useState)("");
-    const [qrWitnessPaths, setQrWitnessPaths] = (0, import_react3.useState)([]);
-    const [txSummary, setTxSummary] = (0, import_react3.useState)(null);
-    const [stakingSummary, setStakingSummary] = (0, import_react3.useState)(null);
-    const [signedPayload, setSignedPayload] = (0, import_react3.useState)(null);
-    const [isBusy, setIsBusy] = (0, import_react3.useState)(false);
-    const parsedAccountIndex = (0, import_react3.useMemo)(() => {
+    const [publicAddresses, setPublicAddresses] = (0, import_react4.useState)(null);
+    const [showXpubQr, setShowXpubQr] = (0, import_react4.useState)(false);
+    const [clipboardNotice, setClipboardNotice] = (0, import_react4.useState)("");
+    const [qrInputText, setQrInputText] = (0, import_react4.useState)("");
+    const [rawTxHex, setRawTxHex] = (0, import_react4.useState)("");
+    const [qrWitnessPaths, setQrWitnessPaths] = (0, import_react4.useState)([]);
+    const [txSummary, setTxSummary] = (0, import_react4.useState)(null);
+    const [stakingSummary, setStakingSummary] = (0, import_react4.useState)(null);
+    const [signedPayload, setSignedPayload] = (0, import_react4.useState)(null);
+    const [isBusy, setIsBusy] = (0, import_react4.useState)(false);
+    const parsedAccountIndex = (0, import_react4.useMemo)(() => {
       const cleaned = accountIndexInput.trim();
       if (!cleaned) return 0;
       if (!/^\d+$/.test(cleaned)) return null;
       const n = Number(cleaned);
       return Number.isSafeInteger(n) && n >= 0 ? n : null;
     }, [accountIndexInput]);
-    const parsedAddressIndex = (0, import_react3.useMemo)(() => {
+    const parsedAddressIndex = (0, import_react4.useMemo)(() => {
       const cleaned = addressIndexInput.trim();
       if (!cleaned) return 0;
       if (!/^\d+$/.test(cleaned)) return null;
       const n = Number(cleaned);
       return Number.isSafeInteger(n) && n >= 0 ? n : null;
     }, [addressIndexInput]);
-    const xpubQrJson = (0, import_react3.useMemo)(() => {
+    const xpubQrJson = (0, import_react4.useMemo)(() => {
       if (!publicAddresses) return "";
       return JSON.stringify({
         kind: "CARDANO_XPUB_ACCOUNT",
@@ -28714,7 +29221,7 @@ zoo`.split("\n");
         setClipboardNotice("Kh\xF4ng th\u1EC3 truy c\u1EADp clipboard t\u1EF1 \u0111\u1ED9ng.");
       }
     };
-    const signedQrString = (0, import_react3.useMemo)(() => {
+    const signedQrString = (0, import_react4.useMemo)(() => {
       if (!signedPayload) return "";
       return JSON.stringify(signedPayload);
     }, [signedPayload]);
@@ -28722,10 +29229,14 @@ zoo`.split("\n");
       try {
         setIsBusy(true);
         await assertAirgappedOrThrow();
-        const freshMnemonic = generateSeedPhrase(strength);
+        const freshMnemonic = generateSeedPhraseWithUserEntropy(
+          strength,
+          userEntropyInput.trim() || void 0
+        );
         setSeedWords(freshMnemonic.split(" "));
         setWordQuery("");
         setQuickImportText("");
+        setUserEntropyInput("");
         setSeedVisible(false);
         setPublicAddresses(null);
         Alert.alert(
@@ -28750,19 +29261,26 @@ zoo`.split("\n");
     const handleApplyQuickImport = () => {
       const words = quickImportText.trim().toLowerCase().split(/\s+/).filter(Boolean);
       setQuickImportText("");
-      if (words.length !== 12 && words.length !== 24) {
+      if (words.length !== 12 && words.length !== 15 && words.length !== 24) {
         Alert.alert(
-          "Seed ch\u01B0a \u0111\u1EE7 12 ho\u1EB7c 24 t\u1EEB",
-          `Nh\u1EADn \u0111\u01B0\u1EE3c ${words.length} t\u1EEB. N\u1EBFu nh\u1EADp t\u1EEBng t\u1EEB h\xE3y d\xF9ng B\xE0n ph\xEDm BIP-39 b\xEAn tr\xEAn.`
+          tr(lang, "Seed ch\u01B0a \u0111\u1EE7 12, 15 ho\u1EB7c 24 t\u1EEB", "Seed must have 12, 15, or 24 words"),
+          tr(
+            lang,
+            `Nh\u1EADn \u0111\u01B0\u1EE3c ${words.length} t\u1EEB. N\u1EBFu nh\u1EADp t\u1EEBng t\u1EEB h\xE3y d\xF9ng B\xE0n ph\xEDm BIP-39 b\xEAn tr\xEAn.`,
+            `Received ${words.length} words. Use the BIP-39 picker above for word-by-word entry.`
+          )
         );
         return;
       }
       const candidate = words.join(" ");
       if (!isValidSeedPhrase(candidate)) {
-        Alert.alert("Seed kh\xF4ng h\u1EE3p l\u1EC7", "Checksum ho\u1EB7c t\u1EEB \u0111i\u1EC3n BIP-39 kh\xF4ng \u0111\xFAng.");
+        Alert.alert(
+          tr(lang, "Seed kh\xF4ng h\u1EE3p l\u1EC7", "Invalid Seed Phrase"),
+          tr(lang, "Checksum ho\u1EB7c t\u1EEB \u0111i\u1EC3n BIP-39 kh\xF4ng \u0111\xFAng.", "Invalid BIP-39 checksum or wordlist.")
+        );
         return;
       }
-      setStrength(words.length === 12 ? 128 : 256);
+      setStrength(words.length === 12 ? 128 : words.length === 15 ? 160 : 256);
       setSeedWords(words);
       setSeedVisible(false);
     };
@@ -28876,7 +29394,7 @@ zoo`.split("\n");
         );
       }
     };
-    const blockingIssues = (0, import_react3.useMemo)(() => {
+    const blockingIssues = (0, import_react4.useMemo)(() => {
       const issues = [];
       if (!txSummary) return issues;
       if (txSummary.inferredNetwork && txSummary.inferredNetwork !== network) {
@@ -29008,31 +29526,63 @@ zoo`.split("\n");
         setIsBusy(false);
       }
     };
-    return /* @__PURE__ */ import_react3.default.createElement(ScrollView, { style: styles2.container, contentContainerStyle: styles2.content }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.title }, "V\xED L\u1EA1nh Cardano (Air-gapped)"), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.subtitle }, "M\u1EA1ng: ", network.toUpperCase(), " \u2022 K\xFD ngo\u1EA1i tuy\u1EBFn & trao \u0111\u1ED5i d\u1EEF li\u1EC7u qua m\xE3 QR"), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.cardTitle }, "1. Seed Phrase & Nh\xE1nh CIP-1852"), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react3.default.createElement(
+    return /* @__PURE__ */ import_react4.default.createElement(ScrollView, { style: styles2.container, contentContainerStyle: styles2.content }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.title }, tr(lang, "V\xED L\u1EA1nh Cardano (Air-gapped)", "Cardano Cold Wallet (Air-gapped)")), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.subtitle }, tr(lang, "M\u1EA1ng:", "Network:"), " ", network.toUpperCase(), " \u2022", " ", tr(lang, "K\xFD ngo\u1EA1i tuy\u1EBFn & trao \u0111\u1ED5i d\u1EEF li\u1EC7u qua m\xE3 QR", "Offline signing & QR data exchange")), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.cardTitle }, tr(lang, "1. Seed Phrase & Nh\xE1nh CIP-1852", "1. Seed Phrase & CIP-1852 Derivation")), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: [styles2.btnSecondary, strength === 128 && styles2.btnActive],
         onPress: () => setStrength(128),
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "12 t\u1EEB")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "12 t\u1EEB", "12 words"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
+      TouchableOpacity,
+      {
+        style: [styles2.btnSecondary, strength === 160 && styles2.btnActive],
+        onPress: () => setStrength(160),
+        disabled: isBusy
+      },
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "15 t\u1EEB", "15 words"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: [styles2.btnSecondary, strength === 256 && styles2.btnActive],
         onPress: () => setStrength(256),
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "24 t\u1EEB")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "24 t\u1EEB", "24 words"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnPrimary,
         onPress: handleGenerateNewSeed,
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "Sinh Seed m\u1EDBi")
-    )), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.label }, "Account Index (CIP-1852: 0, 1, 2...)"), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "Sinh Seed m\u1EDBi", "Generate Seed"))
+    )), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.label }, tr(
+      lang,
+      "Tr\u1ED9n Entropy K\xE9p (t\xF9y ch\u1ECDn ch\u1ED1ng l\u1ED7i RNG \u2014 g\xF5 >= 8 k\xFD t\u1EF1 ng\u1EABu nhi\xEAn / k\u1EBFt qu\u1EA3 x\xFAc x\u1EAFc):",
+      "Double-Entropy Mixing (optional PRNG guard \u2014 enter >= 8 random chars / dice rolls):"
+    )), /* @__PURE__ */ import_react4.default.createElement(
+      TextInput,
+      {
+        style: styles2.input,
+        value: userEntropyInput,
+        onChangeText: setUserEntropyInput,
+        multiline: false,
+        secureTextEntry: true,
+        autoCorrect: false,
+        autoCapitalize: "none",
+        spellCheck: false,
+        autoComplete: "off",
+        contextMenuHidden: true,
+        placeholder: tr(
+          lang,
+          "\u0110\u1EC3 tr\u1ED1ng = d\xF9ng CSPRNG m\xE1y; ho\u1EB7c g\xF5 ng\u1EABu nhi\xEAn VD: 63154298kQx!",
+          "Leave blank = OS CSPRNG; or type random chars e.g. 63154298kQx!"
+        ),
+        placeholderTextColor: "#777"
+      }
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.label }, "Account Index (CIP-1852: 0, 1, 2...)"), /* @__PURE__ */ import_react4.default.createElement(
       TextInput,
       {
         style: styles2.input,
@@ -29042,7 +29592,7 @@ zoo`.split("\n");
         placeholder: "0",
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.label }, "Address Index (role 0 / index: 0, 1, 2...)"), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.label }, "Address Index (role 0 / index: 0, 1, 2...)"), /* @__PURE__ */ import_react4.default.createElement(
       TextInput,
       {
         style: styles2.input,
@@ -29052,7 +29602,11 @@ zoo`.split("\n");
         placeholder: "0",
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.label }, "B\xE0n ph\xEDm BIP-39 n\u1ED9i b\u1ED9 (\u0111\xE3 n\u1EA1p ", seedWords.length, "/", expectedWordCount, " t\u1EEB \u2014 t\u1EF1 x\xF3a sau 3 ph\xFAt)"), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.label }, tr(
+      lang,
+      `B\xE0n ph\xEDm BIP-39 n\u1ED9i b\u1ED9 (\u0111\xE3 n\u1EA1p ${seedWords.length}/${expectedWordCount} t\u1EEB \u2014 t\u1EF1 x\xF3a sau 3 ph\xFAt)`,
+      `Built-in BIP-39 word picker (${seedWords.length}/${expectedWordCount} words \u2014 auto-wiped in 3m)`
+    )), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react4.default.createElement(
       TextInput,
       {
         style: [styles2.input, { flex: 1 }],
@@ -29071,26 +29625,34 @@ zoo`.split("\n");
         spellCheck: false,
         autoComplete: "off",
         contextMenuHidden: true,
-        placeholder: "G\xF5 2\u20134 k\xFD t\u1EF1 \u0111\u1EA7u c\u1EE7a t\u1EEB BIP-39 r\u1ED3i ch\u1EA1m g\u1EE3i \xFD...",
+        placeholder: tr(
+          lang,
+          "G\xF5 2\u20134 k\xFD t\u1EF1 \u0111\u1EA7u c\u1EE7a t\u1EEB BIP-39 r\u1ED3i ch\u1EA1m g\u1EE3i \xFD...",
+          "Type 2\u20134 leading chars of a BIP-39 word then tap suggestion..."
+        ),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnSecondary,
         onPress: () => setSeedWords((prev) => prev.slice(0, Math.max(0, prev.length - 1))),
         disabled: seedWords.length === 0
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "X\xF3a 1 t\u1EEB")
-    )), wordSuggestions.length > 0 && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, wordSuggestions.map((w) => /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "X\xF3a 1 t\u1EEB", "Backspace"))
+    )), wordSuggestions.length > 0 && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, wordSuggestions.map((w) => /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         key: w,
         style: styles2.wordChip,
         onPress: () => handleAppendSeedWord(w)
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "+ ", w)
-    ))), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.label }, "Ho\u1EB7c n\u1EA1p nhanh 1 d\xF2ng (secureTextEntry th\u1EADt, t\u1EF1 x\xF3a ngay):"), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, "+ ", w)
+    ))), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.label }, tr(
+      lang,
+      "Ho\u1EB7c n\u1EA1p nhanh 1 d\xF2ng (secureTextEntry th\u1EADt, t\u1EF1 x\xF3a ngay):",
+      "Or quick masked import (native secureTextEntry, cleared immediately):"
+    )), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react4.default.createElement(
       TextInput,
       {
         style: [styles2.input, { flex: 1 }],
@@ -29103,83 +29665,95 @@ zoo`.split("\n");
         spellCheck: false,
         autoComplete: "off",
         contextMenuHidden: true,
-        placeholder: "D\xE1n 12/24 t\u1EEB (lu\xF4n che d\u1EA5u ch\u1EA5m) r\u1ED3i b\u1EA5m N\u1EA1p...",
+        placeholder: tr(
+          lang,
+          "D\xE1n 12/15/24 t\u1EEB (lu\xF4n che d\u1EA5u ch\u1EA5m) r\u1ED3i b\u1EA5m N\u1EA1p...",
+          "Paste 12/15/24 words (masked) then tap Import..."
+        ),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(TouchableOpacity, { style: styles2.btnPrimary, onPress: handleApplyQuickImport }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "N\u1EA1p & Che"))), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.infoBox }, seedWords.length === 0 ? /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "Ch\u01B0a c\xF3 t\u1EEB kh\xF3a Seed n\xE0o trong b\u1ED9 nh\u1EDB.") : !seedVisible ? /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, seedWords.map(() => "\u2022\u2022\u2022\u2022").join(" "), " (", seedWords.length, " t\u1EEB \u0111ang \u0111\u01B0\u1EE3c che an to\xE0n)") : /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, seedWords.map((w, idx) => /* @__PURE__ */ import_react3.default.createElement(Text, { key: `sw-${idx}`, style: styles2.seedWordBadge }, idx + 1, ". ", w)))), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(TouchableOpacity, { style: styles2.btnPrimary, onPress: handleApplyQuickImport }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "N\u1EA1p & Che", "Import & Mask")))), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.infoBox }, seedWords.length === 0 ? /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "Ch\u01B0a c\xF3 t\u1EEB kh\xF3a Seed n\xE0o trong b\u1ED9 nh\u1EDB.", "No seed words loaded in RAM.")) : !seedVisible ? /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, seedWords.map(() => "\u2022\u2022\u2022\u2022").join(" "), " (", seedWords.length, " ", tr(lang, "t\u1EEB \u0111ang \u0111\u01B0\u1EE3c che an to\xE0n", "words safely masked"), ")") : /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, seedWords.map((w, idx) => /* @__PURE__ */ import_react4.default.createElement(Text, { key: `sw-${idx}`, style: styles2.seedWordBadge }, idx + 1, ". ", w)))), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.row }, /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnSecondary,
         onPress: () => setSeedVisible((prev) => !prev),
         disabled: seedWords.length === 0
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, seedVisible ? "\u1EA8n Seed" : "Hi\u1EC7n Seed")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, seedVisible ? tr(lang, "\u1EA8n Seed", "Hide Seed") : tr(lang, "Hi\u1EC7n Seed", "Reveal Seed"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnSecondary,
         onPress: wipeSeedFromMemory,
         disabled: seedWords.length === 0
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "X\xF3a Seed kh\u1ECFi RAM")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "X\xF3a Seed kh\u1ECFi RAM", "Wipe Seed RAM"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnPrimary,
         onPress: handleDerivePublicAddressesOnly,
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "L\u1EA5y \u0111\u1ECBa ch\u1EC9 c\xF4ng khai")
-    )), publicAddresses && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "L\u1EA5y \u0111\u1ECBa ch\u1EC9 c\xF4ng khai", "Derive Public Addresses"))
+    )), publicAddresses && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react4.default.createElement(
       AddressHighlight,
       {
-        label: "Base Addr (\u0111\u1ED1i chi\u1EBFu 6 k\xFD t\u1EF1 \u0111\u1EA7u/cu\u1ED1i):",
+        label: tr(lang, "Base Addr (\u0111\u1ED1i chi\u1EBFu 6 k\xFD t\u1EF1 \u0111\u1EA7u/cu\u1ED1i):", "Base Addr (verify first/last 6 chars):"),
         address: publicAddresses.baseAddress
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText, selectable: true }, "Stake Addr: ", publicAddresses.stakeAddress), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, "Account xPub (Watch-Only): ", publicAddresses.xPubBech32), /* @__PURE__ */ import_react3.default.createElement(View, { style: [styles2.row, { marginTop: 6 }] }, /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText, selectable: true }, "Stake Addr: ", publicAddresses.stakeAddress), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, "Account xPub (Watch-Only): ", publicAddresses.xPubBech32), /* @__PURE__ */ import_react4.default.createElement(View, { style: [styles2.row, { marginTop: 6 }] }, /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnPrimary,
         onPress: () => setShowXpubQr((prev) => !prev)
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, showXpubQr ? "\u1EA8n m\xE3 QR Account xPub" : "Hi\u1EC7n m\xE3 QR Account xPub (cho V\xED N\xF3ng)")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, showXpubQr ? tr(lang, "\u1EA8n m\xE3 QR Account xPub", "Hide Account xPub QR") : tr(lang, "Hi\u1EC7n m\xE3 QR Account xPub (cho V\xED N\xF3ng)", "Show Account xPub QR (for Hot Wallet)"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnSecondary,
         onPress: () => void handleCopySafe(publicAddresses.xPubBech32, "Account xPub")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "Copy xPub (60s)")
-    )), clipboardNotice ? /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.warnText }, clipboardNotice) : null, showXpubQr && (onRenderXpubQr ? /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.qrSlot }, onRenderXpubQr(xpubQrJson)) : /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, xpubQrJson)))), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.cardTitle }, "2. Qu\xE9t M\xE3 QR 1 (Raw Tx t\u1EEB V\xED N\xF3ng)"), onOpenQrScanner ? /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, "Copy xPub (60s)")
+    )), clipboardNotice ? /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.warnText }, localizeNotice(lang, clipboardNotice)) : null, showXpubQr && (onRenderXpubQr ? /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.qrSlot }, onRenderXpubQr(xpubQrJson)) : /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, xpubQrJson)))), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.cardTitle }, tr(lang, "2. Qu\xE9t M\xE3 QR 1 (Raw Tx t\u1EEB V\xED N\xF3ng)", "2. Scan QR 1 (Raw Tx from Hot Wallet)")), onOpenQrScanner ? /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnPrimary,
         onPress: handleScanRawQr,
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "M\u1EDF Camera Qu\xE9t M\xE3 QR 1")
-    ) : /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "M\u1EDF Camera Qu\xE9t M\xE3 QR 1", "Open Camera to Scan QR 1"))
+    ) : /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement(
       TextInput,
       {
         style: [styles2.input, styles2.multilineInput],
         value: qrInputText,
         onChangeText: setQrInputText,
         multiline: true,
-        placeholder: "D\xE1n n\u1ED9i dung JSON CARDANO_RAW_TX ho\u1EB7c rawTxHex \u0111\u1EC3 ki\u1EC3m th\u1EED...",
+        placeholder: tr(
+          lang,
+          "D\xE1n n\u1ED9i dung JSON CARDANO_RAW_TX ho\u1EB7c rawTxHex \u0111\u1EC3 ki\u1EC3m th\u1EED...",
+          "Paste CARDANO_RAW_TX JSON or rawTxHex for offline inspection..."
+        ),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: styles2.btnPrimary,
         onPress: handleScanRawQr,
         disabled: isBusy
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, "Ki\u1EC3m tra & Gi\u1EA3i m\xE3 Raw Tx")
-    )), txSummary && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.sectionMini }, "X\xE1c th\u1EF1c th\xF4ng tin giao d\u1ECBch:"), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "M\u1EA1ng CBOR: ", (txSummary.inferredNetwork ?? network).toUpperCase(), " \u2022 Inputs:", " ", txSummary.inputCount, " \u2022 Change v\u1EC1 v\xED: ", txSummary.changeOutputs.length), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "\u0110\u01B0\u1EDDng d\u1EABn k\xFD (CIP-1852):", " ", qrWitnessPaths.length > 0 ? qrWitnessPaths.map(
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, tr(lang, "Ki\u1EC3m tra & Gi\u1EA3i m\xE3 Raw Tx", "Inspect & Decode Raw Tx"))
+    )), txSummary && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.sectionMini }, tr(lang, "X\xE1c th\u1EF1c th\xF4ng tin giao d\u1ECBch:", "Verify Transaction Details:")), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "M\u1EA1ng CBOR:", "CBOR Network:"), " ", (txSummary.inferredNetwork ?? network).toUpperCase(), " \u2022 Inputs:", " ", txSummary.inputCount, " \u2022 ", tr(lang, "Change v\u1EC1 v\xED:", "Change outputs:"), " ", txSummary.changeOutputs.length), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "\u0110\u01B0\u1EDDng d\u1EABn k\xFD (CIP-1852):", "Signing Paths (CIP-1852):"), " ", qrWitnessPaths.length > 0 ? qrWitnessPaths.map(
       (p) => `m/1852'/1815'/${parsedAccountIndex ?? 0}'/${p.role}/${p.addressIndex}`
-    ).join(", ") : `M\u1EB7c \u0111\u1ECBnh (${parsedAddressIndex ?? 0})${stakingSummary?.requiresStakingKeyWitness ? " + Staking (2/0)" : ""}`), txSummary.outputs.length === 0 ? /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "- Kh\xF4ng c\xF3 output g\u1EEDi ra \u0111\u1ECBa ch\u1EC9 b\xEAn ngo\xE0i (ch\u1EC9 tr\u1EA3 change / staking).") : txSummary.outputs.map(
-      (out, idx) => /* @__PURE__ */ import_react3.default.createElement(View, { key: `${out.address}-${idx}`, style: styles2.outputItem }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "- G\u1EEDi ", out.adaAmount, " ADA t\u1EDBi:"), /* @__PURE__ */ import_react3.default.createElement(AddressHighlight, { address: out.address }), out.assets.map((asset, aIdx) => /* @__PURE__ */ import_react3.default.createElement(
+    ).join(", ") : `${tr(lang, "M\u1EB7c \u0111\u1ECBnh", "Default")} (${parsedAddressIndex ?? 0})${stakingSummary?.requiresStakingKeyWitness ? " + Staking (2/0)" : ""}`), txSummary.outputs.length === 0 ? /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(
+      lang,
+      "- Kh\xF4ng c\xF3 output g\u1EEDi ra \u0111\u1ECBa ch\u1EC9 b\xEAn ngo\xE0i (ch\u1EC9 tr\u1EA3 change / staking).",
+      "- No external recipient outputs (change / staking only)."
+    )) : txSummary.outputs.map(
+      (out, idx) => /* @__PURE__ */ import_react4.default.createElement(View, { key: `${out.address}-${idx}`, style: styles2.outputItem }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "- ", tr(lang, "G\u1EEDi", "Send"), " ", out.adaAmount, " ADA ", tr(lang, "t\u1EDBi:", "to:")), /* @__PURE__ */ import_react4.default.createElement(AddressHighlight, { address: out.address }), out.assets.map((asset, aIdx) => /* @__PURE__ */ import_react4.default.createElement(
         Text,
         {
           key: `${asset.policyIdHex}-${asset.assetNameHex}-${aIdx}`,
@@ -29194,11 +29768,19 @@ zoo`.split("\n");
         asset.policyIdHex.slice(0, 12),
         "...)"
       )))
-    ), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "Ph\xED giao d\u1ECBch: ", lovelaceToAdaDisplay(txSummary.feeLovelace), " ADA"), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "TTL Slot: ", txSummary.ttlSlot ?? "N/A", txSummary.validityStartInterval ? ` \u2022 Valid From: ${txSummary.validityStartInterval}` : ""), txSummary.securityWarnings.length > 0 && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.warnBox }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.warnTitle }, "C\u1EA3nh b\xE1o b\u1EA3o m\u1EADt giao d\u1ECBch:"), txSummary.securityWarnings.map((warn, wIdx) => /* @__PURE__ */ import_react3.default.createElement(Text, { key: `warn-${wIdx}`, style: styles2.warnText }, "\u2022 ", warn))), blockingIssues.length > 0 && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.blockBox }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.blockTitle }, "CH\u1EB6N K\xDD (R\u1EE7i ro Blind Signing):"), blockingIssues.map((issue, bIdx) => /* @__PURE__ */ import_react3.default.createElement(Text, { key: `block-${bIdx}`, style: styles2.blockText }, "\u2022 ", issue))), stakingSummary && (stakingSummary.certificates.length > 0 || stakingSummary.unsupportedCertificates.length > 0 || stakingSummary.withdrawals.length > 0) && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.stakingBox }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.sectionMini }, "Chi ti\u1EBFt Staking / Reward:"), stakingSummary.certificates.map(
-      (cert, idx) => /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, { key: `${cert.type}-${idx}` }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "- Cert: ", cert.type, cert.poolIdBech32 ? ` | Pool: ${cert.poolIdBech32}` : "", cert.type === "VOTE_DELEGATION" ? ` | DRep: ${cert.drepTargetType === "ABSTAIN" ? "ABSTAIN (Kh\xF4ng b\u1ECF phi\u1EBFu \u2014 m\u1EDF kh\xF3a r\xFAt Reward)" : cert.drepTargetType === "NO_CONFIDENCE" ? "NO_CONFIDENCE (B\u1EA5t t\xEDn nhi\u1EC7m)" : cert.drepBech32 ?? cert.drepHashHex ?? ""}` : ""), /deregister|unregister/i.test(String(cert.type || "")) ? /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "\u21B3 H\u1EE7y \u0111\u0103ng k\xFD Stake Key: ho\xE0n tr\u1EA3 ~2 ADA ti\u1EC1n c\u1ECDc v\u1EC1 v\xED"), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "\u21B3 L\u01B0u \xFD: N\u1EBFu stake address c\xF2n reward t\xEDch l\u0169y ch\u01B0a r\xFAt, h\xE3y r\xFAt reward tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD stake key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.")) : null)
-    ), stakingSummary.unsupportedCertificates.map((uCert, uIdx) => /* @__PURE__ */ import_react3.default.createElement(Text, { key: `ucert-${uIdx}`, style: styles2.blockText }, "- Cert ch\u01B0a h\u1ED7 tr\u1EE3: ", uCert.label, " (kind=", uCert.kind, ")")), stakingSummary.withdrawals.map(
-      (wd, idx) => /* @__PURE__ */ import_react3.default.createElement(Text, { key: `${wd.rewardAddressBech32}-${idx}`, style: styles2.infoText }, "- R\xFAt reward: ", lovelaceToAdaDisplay(wd.amountLovelace), " ADA t\u1EEB", " ", wd.rewardAddressBech32)
-    ), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "K\xFD th\xEAm Staking Key:", " ", stakingSummary.requiresStakingKeyWitness ? "C\xF3" : "Kh\xF4ng")))), /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.cardTitle }, "3. K\xFD Offline & Xu\u1EA5t M\xE3 QR 2"), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "Ph\xED giao d\u1ECBch:", "Transaction Fee:"), " ", lovelaceToAdaDisplay(txSummary.feeLovelace), " ADA"), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "TTL Slot: ", txSummary.ttlSlot ?? "N/A", txSummary.validityStartInterval ? ` \u2022 Valid From: ${txSummary.validityStartInterval}` : ""), txSummary.securityWarnings.length > 0 && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.warnBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.warnTitle }, tr(lang, "C\u1EA3nh b\xE1o b\u1EA3o m\u1EADt giao d\u1ECBch:", "Transaction Security Warnings:")), txSummary.securityWarnings.map((warn, wIdx) => /* @__PURE__ */ import_react4.default.createElement(Text, { key: `warn-${wIdx}`, style: styles2.warnText }, "\u2022 ", localizeNotice(lang, warn)))), blockingIssues.length > 0 && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.blockBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.blockTitle }, tr(lang, "CH\u1EB6N K\xDD (R\u1EE7i ro Blind Signing):", "SIGNING BLOCKED (Blind-Signing Risk):")), blockingIssues.map((issue, bIdx) => /* @__PURE__ */ import_react4.default.createElement(Text, { key: `block-${bIdx}`, style: styles2.blockText }, "\u2022 ", localizeNotice(lang, issue)))), stakingSummary && (stakingSummary.certificates.length > 0 || stakingSummary.unsupportedCertificates.length > 0 || stakingSummary.withdrawals.length > 0) && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.stakingBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.sectionMini }, tr(lang, "Chi ti\u1EBFt Staking / Reward:", "Staking / Reward Details:")), stakingSummary.certificates.map(
+      (cert, idx) => /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, { key: `${cert.type}-${idx}` }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "- Cert: ", cert.type, cert.poolIdBech32 ? ` | Pool: ${cert.poolIdBech32}` : "", cert.type === "VOTE_DELEGATION" ? ` | DRep: ${cert.drepTargetType === "ABSTAIN" ? tr(lang, "ABSTAIN (Kh\xF4ng b\u1ECF phi\u1EBFu \u2014 m\u1EDF kh\xF3a r\xFAt Reward)", "ABSTAIN (Enables reward withdrawal)") : cert.drepTargetType === "NO_CONFIDENCE" ? tr(lang, "NO_CONFIDENCE (B\u1EA5t t\xEDn nhi\u1EC7m)", "NO_CONFIDENCE") : cert.drepBech32 ?? cert.drepHashHex ?? ""}` : ""), /deregister|unregister/i.test(String(cert.type || "")) ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "\u21B3 ", tr(
+        lang,
+        "H\u1EE7y \u0111\u0103ng k\xFD Stake Key: ho\xE0n tr\u1EA3 ~2 ADA ti\u1EC1n c\u1ECDc v\u1EC1 v\xED",
+        "Stake Key Deregistration: refunds ~2 ADA key deposit"
+      )), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "\u21B3 ", tr(
+        lang,
+        "L\u01B0u \xFD: N\u1EBFu stake address c\xF2n reward t\xEDch l\u0169y ch\u01B0a r\xFAt, h\xE3y r\xFAt reward tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD stake key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.",
+        "Note: Withdraw any remaining rewards before deregistering your stake key."
+      ))) : null)
+    ), stakingSummary.unsupportedCertificates.map((uCert, uIdx) => /* @__PURE__ */ import_react4.default.createElement(Text, { key: `ucert-${uIdx}`, style: styles2.blockText }, "- ", tr(lang, "Cert ch\u01B0a h\u1ED7 tr\u1EE3:", "Unsupported cert:"), " ", uCert.label, " (kind=", uCert.kind, ")")), stakingSummary.withdrawals.map(
+      (wd, idx) => /* @__PURE__ */ import_react4.default.createElement(Text, { key: `${wd.rewardAddressBech32}-${idx}`, style: styles2.infoText }, "- ", tr(lang, "R\xFAt reward:", "Withdraw reward:"), " ", lovelaceToAdaDisplay(wd.amountLovelace), " ADA ", tr(lang, "t\u1EEB", "from"), " ", wd.rewardAddressBech32)
+    ), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "K\xFD th\xEAm Staking Key:", "Requires Staking Key Witness:"), " ", stakingSummary.requiresStakingKeyWitness ? tr(lang, "C\xF3", "Yes") : tr(lang, "Kh\xF4ng", "No"))))), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.card }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.cardTitle }, tr(lang, "3. K\xFD Offline & Xu\u1EA5t M\xE3 QR 2", "3. Offline Sign & Export QR 2")), /* @__PURE__ */ import_react4.default.createElement(
       TouchableOpacity,
       {
         style: [
@@ -29208,8 +29790,8 @@ zoo`.split("\n");
         onPress: handleSignOffline,
         disabled: !rawTxHex || isBusy || blockingIssues.length > 0
       },
-      /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.btnText }, isBusy ? "\u0110ang x\u1EED l\xFD..." : "K\xFD Giao D\u1ECBch Ngo\u1EA1i Tuy\u1EBFn")
-    ), signedPayload && /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "Tx Hash: ", signedPayload.txHashHex), /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.infoText }, "S\u1ED1 witness: ", signedPayload.witnessCount), onRenderSignedQr ? /* @__PURE__ */ import_react3.default.createElement(View, { style: styles2.qrSlot }, onRenderSignedQr(signedQrString)) : /* @__PURE__ */ import_react3.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, signedQrString))));
+      /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.btnText }, isBusy ? tr(lang, "\u0110ang x\u1EED l\xFD...", "Signing...") : tr(lang, "K\xFD Giao D\u1ECBch Ngo\u1EA1i Tuy\u1EBFn", "Sign Transaction Offline"))
+    ), signedPayload && /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.infoBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, "Tx Hash: ", signedPayload.txHashHex), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.infoText }, tr(lang, "S\u1ED1 witness:", "Witness count:"), " ", signedPayload.witnessCount), onRenderSignedQr ? /* @__PURE__ */ import_react4.default.createElement(View, { style: styles2.qrSlot }, onRenderSignedQr(signedQrString)) : /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles2.monoSmall, selectable: true }, signedQrString))));
   };
   var styles2 = StyleSheet.create({
     container: { flex: 1, backgroundColor: "#0f172a" },
@@ -29325,7 +29907,7 @@ zoo`.split("\n");
   });
 
   // src/components/QRScanner.tsx
-  var import_react4 = __toESM(require_react());
+  var import_react5 = __toESM(require_react());
 
   // src/security/multiPartQr.ts
   var MULTIPART_QR_PREFIX = "VICARDANO_QR_V1";
@@ -29484,7 +30066,7 @@ zoo`.split("\n");
   // src/components/QRScanner.tsx
   var QRScanner = ({
     visible,
-    title = "Qu\xE9t M\xE3 QR Trao \u0110\u1ED5i D\u1EEF Li\u1EC7u",
+    title,
     expectedKind,
     expectedNetwork,
     validateBeforeEmit = true,
@@ -29493,49 +30075,59 @@ zoo`.split("\n");
     onScanSuccess,
     onClose
   }) => {
-    const [scannedOnce, setScannedOnce] = (0, import_react4.useState)(false);
-    const [manualMode, setManualMode] = (0, import_react4.useState)(!renderCameraView);
-    const [statusMessage, setStatusMessage] = (0, import_react4.useState)(
-      "\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t..."
+    const [lang] = useWalletLanguage();
+    const resolvedTitle = title ?? tr(lang, "Qu\xE9t M\xE3 QR Trao \u0110\u1ED5i D\u1EEF Li\u1EC7u", "Scan Air-Gapped QR Payload");
+    const [scannedOnce, setScannedOnce] = (0, import_react5.useState)(false);
+    const [manualMode, setManualMode] = (0, import_react5.useState)(!renderCameraView);
+    const [statusMessage, setStatusMessage] = (0, import_react5.useState)(
+      tr(lang, "\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t...", "Align QR code inside frame...")
     );
-    const [manualValue, setManualValue] = (0, import_react4.useState)("");
-    const lockRef = (0, import_react4.useRef)(false);
-    const assemblerRef = (0, import_react4.useRef)(new MultiPartQrAssembler());
-    const lastRejectRef = (0, import_react4.useRef)({
+    const [manualValue, setManualValue] = (0, import_react5.useState)("");
+    const lockRef = (0, import_react5.useRef)(false);
+    const assemblerRef = (0, import_react5.useRef)(new MultiPartQrAssembler());
+    const lastRejectRef = (0, import_react5.useRef)({
       value: "",
       timestamp: 0
     });
-    (0, import_react4.useEffect)(() => {
+    (0, import_react5.useEffect)(() => {
       if (visible) {
         lockRef.current = false;
         assemblerRef.current.reset();
         lastRejectRef.current = { value: "", timestamp: 0 };
         setScannedOnce(false);
         setManualMode(!renderCameraView);
-        setStatusMessage("\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t...");
+        setStatusMessage(tr(lang, "\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t...", "Align QR code inside frame..."));
       } else {
         lockRef.current = true;
         assemblerRef.current.reset();
       }
-    }, [visible, renderCameraView]);
-    const handleDetected = (0, import_react4.useCallback)(
+    }, [visible, renderCameraView, lang]);
+    const handleDetected = (0, import_react5.useCallback)(
       (rawValue) => {
         if (!visible || lockRef.current) return;
         const trimmed = rawValue.trim();
         if (!trimmed) {
-          setStatusMessage("D\u1EEF li\u1EC7u qu\xE9t \u0111\u01B0\u1EE3c r\u1ED7ng, vui l\xF2ng th\u1EED l\u1EA1i.");
+          setStatusMessage(
+            tr(lang, "D\u1EEF li\u1EC7u qu\xE9t \u0111\u01B0\u1EE3c r\u1ED7ng, vui l\xF2ng th\u1EED l\u1EA1i.", "Scanned QR is empty, please try again.")
+          );
           return;
         }
         let finalPayload = trimmed;
         if (isMultiPartQrFrame(trimmed)) {
           const assembled = assemblerRef.current.addFrame(trimmed);
           if (assembled.status === "ERROR") {
-            setStatusMessage(assembled.error ?? "Khung Animated QR kh\xF4ng h\u1EE3p l\u1EC7.");
+            setStatusMessage(
+              assembled.error ?? tr(lang, "Khung Animated QR kh\xF4ng h\u1EE3p l\u1EC7.", "Invalid Animated QR frame.")
+            );
             return;
           }
           if (assembled.status === "INCOMPLETE") {
             setStatusMessage(
-              `\u0110\xE3 qu\xE9t ${assembled.receivedCount}/${assembled.totalParts} khung Animated QR...`
+              tr(
+                lang,
+                `\u0110\xE3 qu\xE9t ${assembled.receivedCount}/${assembled.totalParts} khung Animated QR...`,
+                `Scanned ${assembled.receivedCount}/${assembled.totalParts} Animated QR frames...`
+              )
             );
             return;
           }
@@ -29552,7 +30144,7 @@ zoo`.split("\n");
             if (!isSameSpam) {
               lastRejectRef.current = { value: finalPayload, timestamp: now };
               setStatusMessage(
-                `QR kh\xF4ng h\u1EE3p l\u1EC7: ${check.reason ?? "D\u1EEF li\u1EC7u kh\xF4ng \u0111\xFAng \u0111\u1ECBnh d\u1EA1ng."}`
+                `${tr(lang, "QR kh\xF4ng h\u1EE3p l\u1EC7:", "Invalid QR:")} ${check.reason ?? tr(lang, "D\u1EEF li\u1EC7u kh\xF4ng \u0111\xFAng \u0111\u1ECBnh d\u1EA1ng.", "Invalid payload format.")}`
               );
             }
             return;
@@ -29560,7 +30152,7 @@ zoo`.split("\n");
         }
         lockRef.current = true;
         setScannedOnce(true);
-        setStatusMessage("\u0110\xE3 nh\u1EADn m\xE3 QR h\u1EE3p l\u1EC7.");
+        setStatusMessage(tr(lang, "\u0110\xE3 nh\u1EADn m\xE3 QR h\u1EE3p l\u1EC7.", "Valid QR payload received."));
         onScanSuccess(finalPayload);
       },
       [
@@ -29569,7 +30161,8 @@ zoo`.split("\n");
         expectedKind,
         expectedNetwork,
         invalidCooldownMs,
-        onScanSuccess
+        onScanSuccess,
+        lang
       ]
     );
     const handleResetScan = () => {
@@ -29577,10 +30170,10 @@ zoo`.split("\n");
       assemblerRef.current.reset();
       lastRejectRef.current = { value: "", timestamp: 0 };
       setScannedOnce(false);
-      setStatusMessage("\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t...");
+      setStatusMessage(tr(lang, "\u0110\u01B0a m\xE3 QR v\xE0o khung qu\xE9t...", "Align QR code inside frame..."));
     };
     const showManualInput = manualMode || !renderCameraView;
-    return /* @__PURE__ */ import_react4.default.createElement(
+    return /* @__PURE__ */ import_react5.default.createElement(
       Modal,
       {
         visible,
@@ -29588,14 +30181,18 @@ zoo`.split("\n");
         transparent: false,
         onRequestClose: onClose
       },
-      /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.container }, /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.header }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.title }, title), /* @__PURE__ */ import_react4.default.createElement(TouchableOpacity, { style: styles3.closeBtn, onPress: onClose }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.btnText }, "\u0110\xF3ng"))), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.subBar }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.hint }, expectedKind ? `Lo\u1EA1i k\u1EF3 v\u1ECDng: ${expectedKind}` : "M\u1ECDi lo\u1EA1i QR h\u1EE3p l\u1EC7", expectedNetwork ? ` \u2022 M\u1EA1ng: ${expectedNetwork.toUpperCase()}` : ""), renderCameraView && /* @__PURE__ */ import_react4.default.createElement(
+      /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.container }, /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.header }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.title }, resolvedTitle), /* @__PURE__ */ import_react5.default.createElement(TouchableOpacity, { style: styles3.closeBtn, onPress: onClose }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.btnText }, tr(lang, "\u0110\xF3ng", "Close")))), /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.subBar }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.hint }, expectedKind ? `${tr(lang, "Lo\u1EA1i k\u1EF3 v\u1ECDng:", "Expected type:")} ${expectedKind}` : tr(lang, "M\u1ECDi lo\u1EA1i QR h\u1EE3p l\u1EC7", "Any valid QR"), expectedNetwork ? ` \u2022 ${tr(lang, "M\u1EA1ng:", "Network:")} ${expectedNetwork.toUpperCase()}` : ""), renderCameraView && /* @__PURE__ */ import_react5.default.createElement(
         TouchableOpacity,
         {
           style: styles3.modeBtn,
           onPress: () => setManualMode((prev) => !prev)
         },
-        /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.modeBtnText }, showManualInput ? "D\xF9ng Camera" : "Nh\u1EADp th\u1EE7 c\xF4ng (PC)")
-      )), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.cameraFrame }, showManualInput ? /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.fallbackBox }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.fallbackTitle }, "Ch\u1EBF \u0111\u1ED9 nh\u1EADp th\u1EE7 c\xF4ng (PC / Ki\u1EC3m th\u1EED)"), /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.fallbackDesc }, "D\xE1n chu\u1ED7i JSON m\xE3 QR (CARDANO_RAW_TX ho\u1EB7c CARDANO_SIGNED_TX) \u0111\u1EC3 ki\u1EC3m th\u1EED lu\u1ED3ng nh\u1EADn d\u1EEF li\u1EC7u:"), /* @__PURE__ */ import_react4.default.createElement(
+        /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.modeBtnText }, showManualInput ? tr(lang, "D\xF9ng Camera", "Use Camera") : tr(lang, "Nh\u1EADp th\u1EE7 c\xF4ng (PC)", "Manual Input (PC)"))
+      )), /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.cameraFrame }, showManualInput ? /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.fallbackBox }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.fallbackTitle }, tr(lang, "Ch\u1EBF \u0111\u1ED9 nh\u1EADp th\u1EE7 c\xF4ng (PC / Ki\u1EC3m th\u1EED)", "Manual Input Mode (PC / Testing)")), /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.fallbackDesc }, tr(
+        lang,
+        "D\xE1n chu\u1ED7i JSON m\xE3 QR (CARDANO_RAW_TX ho\u1EB7c CARDANO_SIGNED_TX) \u0111\u1EC3 ki\u1EC3m th\u1EED lu\u1ED3ng nh\u1EADn d\u1EEF li\u1EC7u:",
+        "Paste QR JSON string (CARDANO_RAW_TX or CARDANO_SIGNED_TX) to test payload ingestion:"
+      )), /* @__PURE__ */ import_react5.default.createElement(
         TextInput,
         {
           style: styles3.input,
@@ -29605,14 +30202,14 @@ zoo`.split("\n");
           placeholder: '{"kind":"CARDANO_SIGNED_TX",...}',
           placeholderTextColor: "#64748b"
         }
-      ), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.row }, /* @__PURE__ */ import_react4.default.createElement(
+      ), /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.row }, /* @__PURE__ */ import_react5.default.createElement(
         TouchableOpacity,
         {
           style: [styles3.primaryBtn, styles3.flex1],
           onPress: () => handleDetected(manualValue)
         },
-        /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.btnText }, "X\xE1c nh\u1EADn n\u1ED9i dung QR")
-      ), /* @__PURE__ */ import_react4.default.createElement(
+        /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.btnText }, tr(lang, "X\xE1c nh\u1EADn n\u1ED9i dung QR", "Confirm QR Payload"))
+      ), /* @__PURE__ */ import_react5.default.createElement(
         TouchableOpacity,
         {
           style: styles3.clearBtn,
@@ -29621,11 +30218,11 @@ zoo`.split("\n");
             handleResetScan();
           }
         },
-        /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.btnText }, "X\xF3a")
+        /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.btnText }, tr(lang, "X\xF3a", "Clear"))
       ))) : renderCameraView({
         isScanning: visible && !scannedOnce,
         onBarcodeDetected: handleDetected
-      })), /* @__PURE__ */ import_react4.default.createElement(View, { style: styles3.footer }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.statusText }, statusMessage), scannedOnce && /* @__PURE__ */ import_react4.default.createElement(TouchableOpacity, { style: styles3.secondaryBtn, onPress: handleResetScan }, /* @__PURE__ */ import_react4.default.createElement(Text, { style: styles3.btnText }, "Qu\xE9t l\u1EA1i"))))
+      })), /* @__PURE__ */ import_react5.default.createElement(View, { style: styles3.footer }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.statusText }, statusMessage), scannedOnce && /* @__PURE__ */ import_react5.default.createElement(TouchableOpacity, { style: styles3.secondaryBtn, onPress: handleResetScan }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles3.btnText }, tr(lang, "Qu\xE9t l\u1EA1i", "Scan Again")))))
     );
   };
   var styles3 = StyleSheet.create({
@@ -29719,7 +30316,7 @@ zoo`.split("\n");
   });
 
   // src/components/QRDisplay.tsx
-  var import_react5 = __toESM(require_react());
+  var import_react6 = __toESM(require_react());
   var RECOMMENDED_MAX_QR_CHARS = 2200;
   function extractQrBadge(trimmedValue) {
     if (!trimmedValue.startsWith("{")) return null;
@@ -29737,17 +30334,19 @@ zoo`.split("\n");
   }
   var QRDisplay = ({
     value,
-    label = "M\xE3 QR Trao \u0110\u1ED5i D\u1EEF Li\u1EC7u",
+    label,
     size = 240,
     renderQrMatrix
   }) => {
-    const [showRawPayload, setShowRawPayload] = (0, import_react5.useState)(false);
-    const [frameIndex, setFrameIndex] = (0, import_react5.useState)(0);
-    const [isPaused, setIsPaused] = (0, import_react5.useState)(false);
+    const [lang] = useWalletLanguage();
+    const [showRawPayload, setShowRawPayload] = (0, import_react6.useState)(false);
+    const [frameIndex, setFrameIndex] = (0, import_react6.useState)(0);
+    const [isPaused, setIsPaused] = (0, import_react6.useState)(false);
+    const resolvedLabel = label ?? tr(lang, "M\xE3 QR Trao \u0110\u1ED5i D\u1EEF Li\u1EC7u", "QR Data Exchange Payload");
     const trimmed = value.trim();
     const charCount = trimmed.length;
     const isTooDense = charCount > RECOMMENDED_MAX_QR_CHARS;
-    const frames = (0, import_react5.useMemo)(() => {
+    const frames = (0, import_react6.useMemo)(() => {
       if (!trimmed) return [];
       try {
         return splitQrPayloadIntoFrames(trimmed);
@@ -29758,55 +30357,63 @@ zoo`.split("\n");
     const isAnimated = frames.length > 1;
     const safeFrameIndex = frames.length > 0 ? frameIndex % frames.length : 0;
     const activeQrValue = frames[safeFrameIndex] ?? trimmed;
-    (0, import_react5.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       setFrameIndex(0);
       setIsPaused(false);
     }, [trimmed]);
-    (0, import_react5.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       if (!isAnimated || isPaused) return;
       const timer = setInterval(() => {
         setFrameIndex((prev) => (prev + 1) % frames.length);
       }, 750);
       return () => clearInterval(timer);
     }, [isAnimated, isPaused, frames.length]);
-    const badge = (0, import_react5.useMemo)(() => extractQrBadge(trimmed), [trimmed]);
-    const previewText = (0, import_react5.useMemo)(() => {
+    const badge = (0, import_react6.useMemo)(() => extractQrBadge(trimmed), [trimmed]);
+    const previewText = (0, import_react6.useMemo)(() => {
       if (!trimmed) return "";
       if (showRawPayload || trimmed.length <= 180) return trimmed;
       return `${trimmed.slice(0, 90)}...${trimmed.slice(-70)}`;
     }, [trimmed, showRawPayload]);
     if (!trimmed) {
-      return /* @__PURE__ */ import_react5.default.createElement(View, { style: styles4.emptyBox }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.emptyText }, "Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u \u0111\u1EC3 t\u1EA1o m\xE3 QR."));
+      return /* @__PURE__ */ import_react6.default.createElement(View, { style: styles4.emptyBox }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.emptyText }, tr(lang, "Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u \u0111\u1EC3 t\u1EA1o m\xE3 QR.", "No payload available to encode QR.")));
     }
-    return /* @__PURE__ */ import_react5.default.createElement(View, { style: styles4.container }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.label }, label), badge && /* @__PURE__ */ import_react5.default.createElement(View, { style: styles4.badgeRow }, badge.kind && /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.badgeText }, badge.kind), badge.network && /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.badgeText }, badge.network.toUpperCase()), badge.hashPreview && /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.badgeMuted }, "Hash: ", badge.hashPreview)), /* @__PURE__ */ import_react5.default.createElement(View, { style: [styles4.qrWrapper, { width: size + 28, height: size + 28 }] }, renderQrMatrix ? renderQrMatrix({ value: activeQrValue, size }) : /* @__PURE__ */ import_react5.default.createElement(View, { style: [styles4.placeholderBox, { width: size, height: size }] }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.placeholderTitle }, isAnimated ? `ANIMATED QR (${safeFrameIndex + 1}/${frames.length})` : "QR PAYLOAD READY"), /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.placeholderMeta }, activeQrValue.length, " k\xFD t\u1EF1"), /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.placeholderHint }, "G\u1EAFn component QR th\u1EADt qua renderQrMatrix \u0111\u1EC3 hi\u1EC3n th\u1ECB ma tr\u1EADn QR"))), isAnimated && /* @__PURE__ */ import_react5.default.createElement(View, { style: styles4.animBar }, /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.animText }, "Animated QR: Khung ", safeFrameIndex + 1, "/", frames.length), /* @__PURE__ */ import_react5.default.createElement(View, { style: styles4.animBtns }, /* @__PURE__ */ import_react5.default.createElement(
+    return /* @__PURE__ */ import_react6.default.createElement(View, { style: styles4.container }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.label }, resolvedLabel), badge && /* @__PURE__ */ import_react6.default.createElement(View, { style: styles4.badgeRow }, badge.kind && /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.badgeText }, badge.kind), badge.network && /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.badgeText }, badge.network.toUpperCase()), badge.hashPreview && /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.badgeMuted }, "Hash: ", badge.hashPreview)), /* @__PURE__ */ import_react6.default.createElement(View, { style: [styles4.qrWrapper, { width: size + 28, height: size + 28 }] }, renderQrMatrix ? renderQrMatrix({ value: activeQrValue, size }) : /* @__PURE__ */ import_react6.default.createElement(View, { style: [styles4.placeholderBox, { width: size, height: size }] }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.placeholderTitle }, isAnimated ? `ANIMATED QR (${safeFrameIndex + 1}/${frames.length})` : "QR PAYLOAD READY"), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.placeholderMeta }, activeQrValue.length, " ", tr(lang, "k\xFD t\u1EF1", "chars")), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.placeholderHint }, tr(
+      lang,
+      "G\u1EAFn component QR th\u1EADt qua renderQrMatrix \u0111\u1EC3 hi\u1EC3n th\u1ECB ma tr\u1EADn QR",
+      "Attach a native QR renderer via renderQrMatrix to display the QR matrix"
+    )))), isAnimated && /* @__PURE__ */ import_react6.default.createElement(View, { style: styles4.animBar }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.animText }, "Animated QR: ", tr(lang, "Khung", "Frame"), " ", safeFrameIndex + 1, "/", frames.length), /* @__PURE__ */ import_react6.default.createElement(View, { style: styles4.animBtns }, /* @__PURE__ */ import_react6.default.createElement(
       TouchableOpacity,
       {
         style: styles4.toggleBtn,
         onPress: () => setFrameIndex((prev) => (prev - 1 + frames.length) % frames.length)
       },
-      /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.toggleText }, "Tr\u01B0\u1EDBc")
-    ), /* @__PURE__ */ import_react5.default.createElement(
+      /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.toggleText }, tr(lang, "Tr\u01B0\u1EDBc", "Prev"))
+    ), /* @__PURE__ */ import_react6.default.createElement(
       TouchableOpacity,
       {
         style: styles4.toggleBtn,
         onPress: () => setIsPaused((p) => !p)
       },
-      /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.toggleText }, isPaused ? "Ch\u1EA1y ti\u1EBFp" : "T\u1EA1m d\u1EEBng")
-    ), /* @__PURE__ */ import_react5.default.createElement(
+      /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.toggleText }, isPaused ? tr(lang, "Ch\u1EA1y ti\u1EBFp", "Resume") : tr(lang, "T\u1EA1m d\u1EEBng", "Pause"))
+    ), /* @__PURE__ */ import_react6.default.createElement(
       TouchableOpacity,
       {
         style: styles4.toggleBtn,
         onPress: () => setFrameIndex((prev) => (prev + 1) % frames.length)
       },
-      /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.toggleText }, "Sau")
-    ))), /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.metaText }, "\u0110\u1ED9 d\xE0i payload g\u1ED1c: ", charCount, " k\xFD t\u1EF1"), isTooDense && !isAnimated && /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.warnText }, "C\u1EA3nh b\xE1o: Payload d\xE0i (", charCount, " k\xFD t\u1EF1), m\xE3 QR c\xF3 th\u1EC3 d\xE0y \u2014 h\xE3y t\u0103ng \u0111\u1ED9 s\xE1ng m\xE0n h\xECnh v\xE0 \u0111\u01B0a camera l\u1EA1i g\u1EA7n."), /* @__PURE__ */ import_react5.default.createElement(
+      /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.toggleText }, tr(lang, "Sau", "Next"))
+    ))), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.metaText }, tr(lang, "\u0110\u1ED9 d\xE0i payload g\u1ED1c:", "Raw payload length:"), " ", charCount, " ", tr(lang, "k\xFD t\u1EF1", "chars")), isTooDense && !isAnimated && /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.warnText }, tr(
+      lang,
+      `C\u1EA3nh b\xE1o: Payload d\xE0i (${charCount} k\xFD t\u1EF1), m\xE3 QR c\xF3 th\u1EC3 d\xE0y \u2014 h\xE3y t\u0103ng \u0111\u1ED9 s\xE1ng m\xE0n h\xECnh v\xE0 \u0111\u01B0a camera l\u1EA1i g\u1EA7n.`,
+      `Warning: Large payload (${charCount} chars) may produce a dense QR \u2014 increase screen brightness and move camera closer.`
+    )), /* @__PURE__ */ import_react6.default.createElement(
       TouchableOpacity,
       {
         style: styles4.toggleBtn,
         onPress: () => setShowRawPayload((prev) => !prev)
       },
-      /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.toggleText }, showRawPayload ? "Thu g\u1ECDn chu\u1ED7i payload" : "Xem to\xE0n b\u1ED9 chu\u1ED7i payload")
-    ), /* @__PURE__ */ import_react5.default.createElement(Text, { style: styles4.payloadText, selectable: true }, previewText));
+      /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.toggleText }, showRawPayload ? tr(lang, "Thu g\u1ECDn chu\u1ED7i payload", "Hide raw payload") : tr(lang, "Xem to\xE0n b\u1ED9 chu\u1ED7i payload", "Show full raw payload"))
+    ), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles4.payloadText, selectable: true }, previewText));
   };
   var styles4 = StyleSheet.create({
     emptyBox: {
@@ -29899,13 +30506,14 @@ zoo`.split("\n");
   });
 
   // src/components/LockOverlay.tsx
-  var import_react6 = __toESM(require_react());
+  var import_react7 = __toESM(require_react());
   var LockOverlay = ({
     visible,
     snapshot,
     onRecheckResult
   }) => {
-    const [isChecking, setIsChecking] = (0, import_react6.useState)(false);
+    const [isChecking, setIsChecking] = (0, import_react7.useState)(false);
+    const [lang] = useWalletLanguage();
     const handleRecheck = async () => {
       try {
         setIsChecking(true);
@@ -29917,7 +30525,7 @@ zoo`.split("\n");
         setIsChecking(false);
       }
     };
-    return /* @__PURE__ */ import_react6.default.createElement(
+    return /* @__PURE__ */ import_react7.default.createElement(
       Modal,
       {
         visible,
@@ -29927,14 +30535,18 @@ zoo`.split("\n");
         onRequestClose: () => {
         }
       },
-      /* @__PURE__ */ import_react6.default.createElement(View, { style: styles5.container }, /* @__PURE__ */ import_react6.default.createElement(View, { style: styles5.alertCard }, /* @__PURE__ */ import_react6.default.createElement(View, { style: styles5.badge }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.badgeText }, "C\u1EA2NH B\xC1O B\u1EA2O M\u1EACT AIR-GAPPED")), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.title }, "V\xED L\u1EA1nh \u0110\xE3 B\u1ECB Kh\xF3a T\u1EA1m Th\u1EDDi"), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.description }, "H\u1EC7 th\u1ED1ng ph\xE1t hi\u1EC7n thi\u1EBFt b\u1ECB \u0111ang c\xF3 k\u1EBFt n\u1ED1i m\u1EA1ng ho\u1EB7c kh\xF4ng th\u1EC3 x\xE1c minh tr\u1EA1ng th\xE1i ngo\u1EA1i tuy\u1EBFn an to\xE0n. M\u1ECDi thao t\xE1c xem seed phrase v\xE0 k\xFD giao d\u1ECBch \u0111\xE3 b\u1ECB ch\u1EB7n."), /* @__PURE__ */ import_react6.default.createElement(View, { style: styles5.detailBox }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.detailTitle }, "Tr\u1EA1ng th\xE1i ghi nh\u1EADn:"), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.detailText }, "\u2022 Lo\u1EA1i k\u1EBFt n\u1ED1i: ", snapshot?.connectionType ?? "kh\xF4ng x\xE1c \u0111\u1ECBnh"), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.detailText }, "\u2022 isConnected: ", String(snapshot?.isConnected ?? "null")), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.detailText }, "\u2022 isInternetReachable:", " ", String(snapshot?.isInternetReachable ?? "null")), snapshot?.checkedAtIso ? /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.detailText }, "\u2022 Th\u1EDDi \u0111i\u1EC3m ki\u1EC3m tra: ", snapshot.checkedAtIso) : null, snapshot?.reason ? /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.reasonText }, snapshot.reason) : null), /* @__PURE__ */ import_react6.default.createElement(View, { style: styles5.checklistBox }, /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.checklistTitle }, "C\xE1c b\u01B0\u1EDBc \u0111\u1EC3 m\u1EDF kh\xF3a V\xED L\u1EA1nh:"), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.checklistItem }, "1. B\u1EADt Ch\u1EBF \u0111\u1ED9 m\xE1y bay (Airplane Mode)."), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.checklistItem }, "2. T\u1EAFt ho\xE0n to\xE0n Wi-Fi, Bluetooth v\xE0 d\u1EEF li\u1EC7u di \u0111\u1ED9ng."), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.checklistItem }, "3. R\xFAt c\xE1p m\u1EA1ng / kh\xF4ng k\u1EBFt n\u1ED1i chia s\u1EBB m\u1EA1ng qua USB."), /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.checklistItem }, "4. B\u1EA5m n\xFAt ki\u1EC3m tra l\u1EA1i b\xEAn d\u01B0\u1EDBi sau khi \u0111\xE3 ng\u1EAFt m\u1EA1ng.")), /* @__PURE__ */ import_react6.default.createElement(
+      /* @__PURE__ */ import_react7.default.createElement(View, { style: styles5.container }, /* @__PURE__ */ import_react7.default.createElement(View, { style: styles5.alertCard }, /* @__PURE__ */ import_react7.default.createElement(View, { style: styles5.badge }, /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.badgeText }, tr(lang, "C\u1EA2NH B\xC1O B\u1EA2O M\u1EACT AIR-GAPPED", "AIR-GAPPED SECURITY ALERT"))), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.title }, tr(lang, "V\xED L\u1EA1nh \u0110\xE3 B\u1ECB Kh\xF3a T\u1EA1m Th\u1EDDi", "Cold Wallet Temporarily Locked")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.description }, tr(
+        lang,
+        "H\u1EC7 th\u1ED1ng ph\xE1t hi\u1EC7n thi\u1EBFt b\u1ECB \u0111ang c\xF3 k\u1EBFt n\u1ED1i m\u1EA1ng ho\u1EB7c kh\xF4ng th\u1EC3 x\xE1c minh tr\u1EA1ng th\xE1i ngo\u1EA1i tuy\u1EBFn an to\xE0n. M\u1ECDi thao t\xE1c xem seed phrase v\xE0 k\xFD giao d\u1ECBch \u0111\xE3 b\u1ECB ch\u1EB7n.",
+        "Network connectivity was detected or offline safety could not be verified. Seed viewing and transaction signing are blocked."
+      )), /* @__PURE__ */ import_react7.default.createElement(View, { style: styles5.detailBox }, /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.detailTitle }, tr(lang, "Tr\u1EA1ng th\xE1i ghi nh\u1EADn:", "Detected Status:")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.detailText }, "\u2022 ", tr(lang, "Lo\u1EA1i k\u1EBFt n\u1ED1i:", "Connection type:"), " ", snapshot?.connectionType ?? tr(lang, "kh\xF4ng x\xE1c \u0111\u1ECBnh", "unknown")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.detailText }, "\u2022 isConnected: ", String(snapshot?.isConnected ?? "null")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.detailText }, "\u2022 isInternetReachable:", " ", String(snapshot?.isInternetReachable ?? "null")), snapshot?.checkedAtIso ? /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.detailText }, "\u2022 ", tr(lang, "Th\u1EDDi \u0111i\u1EC3m ki\u1EC3m tra:", "Checked at:"), " ", snapshot.checkedAtIso) : null, snapshot?.reason ? /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.reasonText }, snapshot.reason) : null), /* @__PURE__ */ import_react7.default.createElement(View, { style: styles5.checklistBox }, /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.checklistTitle }, tr(lang, "C\xE1c b\u01B0\u1EDBc \u0111\u1EC3 m\u1EDF kh\xF3a V\xED L\u1EA1nh:", "Steps to Unlock Cold Wallet:")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.checklistItem }, tr(lang, "1. B\u1EADt Ch\u1EBF \u0111\u1ED9 m\xE1y bay (Airplane Mode).", "1. Enable Airplane Mode.")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.checklistItem }, tr(lang, "2. T\u1EAFt ho\xE0n to\xE0n Wi-Fi, Bluetooth v\xE0 d\u1EEF li\u1EC7u di \u0111\u1ED9ng.", "2. Turn off Wi-Fi, Bluetooth, and Mobile Data.")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.checklistItem }, tr(lang, "3. R\xFAt c\xE1p m\u1EA1ng / kh\xF4ng k\u1EBFt n\u1ED1i chia s\u1EBB m\u1EA1ng qua USB.", "3. Disconnect any Ethernet or USB tethering.")), /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.checklistItem }, tr(lang, "4. B\u1EA5m n\xFAt ki\u1EC3m tra l\u1EA1i b\xEAn d\u01B0\u1EDBi sau khi \u0111\xE3 ng\u1EAFt m\u1EA1ng.", "4. Tap Recheck below once offline."))), /* @__PURE__ */ import_react7.default.createElement(
         TouchableOpacity,
         {
           style: [styles5.recheckBtn, isChecking && styles5.recheckBtnDisabled],
           onPress: handleRecheck,
           disabled: isChecking
         },
-        isChecking ? /* @__PURE__ */ import_react6.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react6.default.createElement(Text, { style: styles5.recheckBtnText }, "Ki\u1EC3m Tra L\u1EA1i Tr\u1EA1ng Th\xE1i Ng\u1EAFt M\u1EA1ng")
+        isChecking ? /* @__PURE__ */ import_react7.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles5.recheckBtnText }, tr(lang, "Ki\u1EC3m Tra L\u1EA1i Tr\u1EA1ng Th\xE1i Ng\u1EAFt M\u1EA1ng", "Recheck Offline Status"))
       )))
     );
   };
@@ -30050,9 +30662,10 @@ zoo`.split("\n");
     network: controlledNetwork,
     onChangeNetwork
   }) => {
-    const [internalNetwork, setInternalNetwork] = (0, import_react7.useState)(initialNetwork);
+    const [internalNetwork, setInternalNetwork] = (0, import_react8.useState)(initialNetwork);
     const network = controlledNetwork ?? internalNetwork;
-    const setNetwork = (0, import_react7.useCallback)(
+    const [lang, setLang] = useWalletLanguage();
+    const setNetwork = (0, import_react8.useCallback)(
       (next) => {
         if (onChangeNetwork) {
           onChangeNetwork(next);
@@ -30062,15 +30675,15 @@ zoo`.split("\n");
       },
       [onChangeNetwork]
     );
-    const [guardSnapshot, setGuardSnapshot] = (0, import_react7.useState)(null);
-    const [isLockedByNetwork, setIsLockedByNetwork] = (0, import_react7.useState)(true);
-    const [scannerState, setScannerState] = (0, import_react7.useState)({
+    const [guardSnapshot, setGuardSnapshot] = (0, import_react8.useState)(null);
+    const [isLockedByNetwork, setIsLockedByNetwork] = (0, import_react8.useState)(true);
+    const [scannerState, setScannerState] = (0, import_react8.useState)({
       visible: false,
       title: "V\xED L\u1EA1nh: Qu\xE9t M\xE3 QR 1 (Raw Tx)",
       onScanned: () => {
       }
     });
-    (0, import_react7.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       let active = true;
       void getNetworkGuardStatus().then((snap) => {
         if (!active) return;
@@ -30094,7 +30707,7 @@ zoo`.split("\n");
         stopGuard();
       };
     }, []);
-    const openScanner = (0, import_react7.useCallback)(
+    const openScanner = (0, import_react8.useCallback)(
       (title, onScanned, expectedKind) => {
         setScannerState({
           visible: true,
@@ -30105,11 +30718,11 @@ zoo`.split("\n");
       },
       []
     );
-    const closeScanner = (0, import_react7.useCallback)(() => {
+    const closeScanner = (0, import_react8.useCallback)(() => {
       setScannerState((prev) => ({ ...prev, visible: false }));
     }, []);
-    const renderQrBox = (0, import_react7.useCallback)(
-      (qrJson, label) => /* @__PURE__ */ import_react7.default.createElement(
+    const renderQrBox = (0, import_react8.useCallback)(
+      (qrJson, label) => /* @__PURE__ */ import_react8.default.createElement(
         QRDisplay,
         {
           value: qrJson,
@@ -30120,39 +30733,61 @@ zoo`.split("\n");
       ),
       [renderQrMatrix]
     );
-    return /* @__PURE__ */ import_react7.default.createElement(SafeAreaView, { style: styles6.safeArea }, !hideHeaderNetworkSwitch && /* @__PURE__ */ import_react7.default.createElement(View, { style: styles6.topBar }, /* @__PURE__ */ import_react7.default.createElement(View, { style: styles6.badge }, /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles6.badgeText }, "CH\u1EBE \u0110\u1ED8 V\xCD L\u1EA0NH \u0110\u1ED8C L\u1EACP (OFFLINE)")), /* @__PURE__ */ import_react7.default.createElement(View, { style: styles6.row }, /* @__PURE__ */ import_react7.default.createElement(
+    return /* @__PURE__ */ import_react8.default.createElement(SafeAreaView, { style: styles6.safeArea }, !hideHeaderNetworkSwitch && /* @__PURE__ */ import_react8.default.createElement(View, { style: styles6.topBar }, /* @__PURE__ */ import_react8.default.createElement(View, { style: styles6.badge }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles6.badgeText }, tr(lang, "CH\u1EBE \u0110\u1ED8 V\xCD L\u1EA0NH \u0110\u1ED8C L\u1EACP (OFFLINE)", "COLD WALLET STANDALONE (OFFLINE)"))), /* @__PURE__ */ import_react8.default.createElement(View, { style: styles6.row }, /* @__PURE__ */ import_react8.default.createElement(
       TouchableOpacity,
       {
         style: [styles6.netBtn, network === "mainnet" && styles6.netBtnActive],
         onPress: () => setNetwork("mainnet")
       },
-      /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles6.smallBtnText }, "Mainnet")
-    ), /* @__PURE__ */ import_react7.default.createElement(
+      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles6.smallBtnText }, "Mainnet")
+    ), /* @__PURE__ */ import_react8.default.createElement(
       TouchableOpacity,
       {
         style: [styles6.netBtn, network === "testnet" && styles6.netBtnActive],
         onPress: () => setNetwork("testnet")
       },
-      /* @__PURE__ */ import_react7.default.createElement(Text, { style: styles6.smallBtnText }, "Testnet")
-    ))), /* @__PURE__ */ import_react7.default.createElement(
+      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles6.smallBtnText }, "Testnet")
+    ), /* @__PURE__ */ import_react8.default.createElement(
+      TouchableOpacity,
+      {
+        style: [styles6.netBtn, lang === "vi" && styles6.netBtnActive],
+        onPress: () => setLang("vi")
+      },
+      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles6.smallBtnText }, "VI")
+    ), /* @__PURE__ */ import_react8.default.createElement(
+      TouchableOpacity,
+      {
+        style: [styles6.netBtn, lang === "en" && styles6.netBtnActive],
+        onPress: () => setLang("en")
+      },
+      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles6.smallBtnText }, "EN")
+    ))), /* @__PURE__ */ import_react8.default.createElement(
       ColdWalletScreen,
       {
         network,
         onOpenQrScanner: (onScanned) => openScanner(
-          "V\xED L\u1EA1nh: Qu\xE9t M\xE3 QR 1 (Raw Tx)",
+          tr(lang, "V\xED L\u1EA1nh: Qu\xE9t M\xE3 QR 1 (Raw Tx)", "Cold Wallet: Scan QR 1 (Raw Tx)"),
           onScanned,
           "CARDANO_RAW_TX"
         ),
         onRenderSignedQr: (signedQrJson) => renderQrBox(
           signedQrJson,
-          "M\xE3 QR 2 \u2014 Giao D\u1ECBch \u0110\xE3 K\xFD (\u0110\u01B0a cho V\xED N\xF3ng)"
+          tr(
+            lang,
+            "M\xE3 QR 2 \u2014 Giao D\u1ECBch \u0110\xE3 K\xFD (\u0110\u01B0a cho V\xED N\xF3ng)",
+            "QR 2 \u2014 Signed Transaction (Show to Hot Wallet)"
+          )
         ),
         onRenderXpubQr: (xpubQrJson) => renderQrBox(
           xpubQrJson,
-          "M\xE3 QR Account xPub \u2014 Watch-Only (\u0110\u01B0a cho V\xED N\xF3ng / Extension)"
+          tr(
+            lang,
+            "M\xE3 QR Account xPub \u2014 Watch-Only (\u0110\u01B0a cho V\xED N\xF3ng / Extension)",
+            "Account xPub QR \u2014 Watch-Only (Show to Hot Wallet / Extension)"
+          )
         )
       }
-    ), /* @__PURE__ */ import_react7.default.createElement(
+    ), /* @__PURE__ */ import_react8.default.createElement(
       QRScanner,
       {
         visible: scannerState.visible,
@@ -30167,7 +30802,7 @@ zoo`.split("\n");
         },
         onClose: closeScanner
       }
-    ), /* @__PURE__ */ import_react7.default.createElement(
+    ), /* @__PURE__ */ import_react8.default.createElement(
       LockOverlay,
       {
         visible: isLockedByNetwork,
@@ -30234,7 +30869,7 @@ zoo`.split("\n");
   });
 
   // src/HotApp.tsx
-  var import_react10 = __toESM(require_react());
+  var import_react11 = __toESM(require_react());
 
   // node_modules/@noble/hashes/esm/_blake.js
   var BSIGMA = /* @__PURE__ */ Uint8Array.from([
@@ -30870,11 +31505,11 @@ zoo`.split("\n");
   }
 
   // extension/src/xpubDerive.ts
-  var P = (1n << 255n) - 19n;
+  var P2 = (1n << 255n) - 19n;
   function mod(x) {
-    return (x % P + P) % P;
+    return (x % P2 + P2) % P2;
   }
-  function modPow(base, exp, m) {
+  function modPow2(base, exp, m) {
     let res = 1n;
     let b = (base % m + m) % m;
     let e = exp;
@@ -30886,20 +31521,20 @@ zoo`.split("\n");
     return res;
   }
   function modInv(a, m) {
-    return modPow(a, m - 2n, m);
+    return modPow2(a, m - 2n, m);
   }
-  var D = mod(-121665n * modInv(121666n, P));
-  var SQRT_M1 = modPow(2n, (P - 1n) / 4n, P);
-  var ZERO_PT = [0n, 1n, 1n, 0n];
+  var D2 = mod(-121665n * modInv(121666n, P2));
+  var SQRT_M12 = modPow2(2n, (P2 - 1n) / 4n, P2);
+  var ZERO_PT2 = [0n, 1n, 1n, 0n];
   function recoverXFromY(y, sign) {
     const y2 = mod(y * y);
     const u = mod(y2 - 1n);
-    const v = mod(D * y2 + 1n);
+    const v = mod(D2 * y2 + 1n);
     const v3 = mod(v * v * v);
     const v7 = mod(v3 * v3 * v);
-    let x = mod(u * v3 * modPow(mod(u * v7), (P - 5n) / 8n, P));
+    let x = mod(u * v3 * modPow2(mod(u * v7), (P2 - 5n) / 8n, P2));
     if (mod(v * x * x) !== u) {
-      x = mod(x * SQRT_M1);
+      x = mod(x * SQRT_M12);
     }
     if (mod(v * x * x) !== u) {
       throw new Error("INVALID_ED25519_PUBLIC_KEY: \u0110i\u1EC3m kh\xF3a c\xF4ng khai kh\xF4ng n\u1EB1m tr\xEAn \u0111\u01B0\u1EDDng cong.");
@@ -30909,15 +31544,15 @@ zoo`.split("\n");
     }
     return x;
   }
-  var GY = mod(4n * modInv(5n, P));
-  var GX = recoverXFromY(GY, 0);
-  var BASE_G = [GX, GY, 1n, mod(GX * GY)];
-  function addPoints(p1, p2) {
+  var GY2 = mod(4n * modInv(5n, P2));
+  var GX2 = recoverXFromY(GY2, 0);
+  var BASE_G2 = [GX2, GY2, 1n, mod(GX2 * GY2)];
+  function addPoints2(p1, p2) {
     const [x1, y1, z1, t1] = p1;
     const [x2, y2, z2, t2] = p2;
     const a = mod((y1 - x1) * (y2 - x2));
     const b = mod((y1 + x1) * (y2 + x2));
-    const c = mod(2n * D * t1 * t2);
+    const c = mod(2n * D2 * t1 * t2);
     const d = mod(2n * z1 * z2);
     const e = mod(b - a);
     const f = mod(d - c);
@@ -30926,12 +31561,12 @@ zoo`.split("\n");
     return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
   }
   function scalarMulPoint(pt, scalar) {
-    let acc = ZERO_PT;
+    let acc = ZERO_PT2;
     let cur = pt;
     let k = scalar;
     while (k > 0n) {
-      if (k & 1n) acc = addPoints(acc, cur);
-      cur = addPoints(cur, cur);
+      if (k & 1n) acc = addPoints2(acc, cur);
+      cur = addPoints2(cur, cur);
       k >>= 1n;
     }
     return acc;
@@ -30948,7 +31583,7 @@ zoo`.split("\n");
       const byte = i === 31 ? bytes[i] & 127 : bytes[i];
       y |= BigInt(byte) << BigInt(8 * i);
     }
-    if (y >= P) {
+    if (y >= P2) {
       throw new Error("INVALID_ED25519_Y");
     }
     const sign = bytes[31] >>> 7 & 1;
@@ -30961,7 +31596,7 @@ zoo`.split("\n");
   }
   function encodePoint(pt) {
     const [X, Y, Z] = pt;
-    const zi = modInv(Z, P);
+    const zi = modInv(Z, P2);
     const x = mod(X * zi);
     const y = mod(Y * zi);
     const out = new Uint8Array(32);
@@ -31005,14 +31640,14 @@ zoo`.split("\n");
       zL |= BigInt(Z[i]) << BigInt(8 * i);
     }
     const parentPt = decodePoint(pubBytes);
-    const childPt = addPoints(parentPt, scalarMulPoint(BASE_G, 8n * zL));
+    const childPt = addPoints2(parentPt, scalarMulPoint(BASE_G2, 8n * zL));
     const childPub = encodePoint(childPt);
     const out = new Uint8Array(64);
     out.set(childPub, 0);
     out.set(childChain, 32);
     return out;
   }
-  function bytesToHex(bytes) {
+  function bytesToHex2(bytes) {
     return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   function hexToBytes(hex) {
@@ -31057,7 +31692,7 @@ zoo`.split("\n");
     decodePoint(xPubBytes.slice(0, 32));
     return {
       xPubBytes,
-      xPubHex: bytesToHex(xPubBytes),
+      xPubHex: bytesToHex2(xPubBytes),
       xPubBech32: encodeBech32("xpub", xPubBytes)
     };
   }
@@ -31069,7 +31704,7 @@ zoo`.split("\n");
     const role2Node = deriveBip32Ed25519ChildPublicKey(parsed.xPubBytes, 2);
     const stakePub = deriveBip32Ed25519ChildPublicKey(role2Node, 0).slice(0, 32);
     const stakeKeyHash = blake2b(stakePub, { dkLen: 28 });
-    const stakeKeyHashHex = bytesToHex(stakeKeyHash);
+    const stakeKeyHashHex = bytesToHex2(stakeKeyHash);
     const netTag = network === "mainnet" ? 1 : 0;
     const addrHrp = network === "mainnet" ? "addr" : "addr_test";
     const stakeHrp = network === "mainnet" ? "stake" : "stake_test";
@@ -31087,7 +31722,7 @@ zoo`.split("\n");
       for (let i = 0; i < cap; i++) {
         const payPub = deriveBip32Ed25519ChildPublicKey(roleNode, i).slice(0, 32);
         const payKeyHash = blake2b(payPub, { dkLen: 28 });
-        paymentKeyHashes.push(bytesToHex(payKeyHash));
+        paymentKeyHashes.push(bytesToHex2(payKeyHash));
         const baseBytes = new Uint8Array(57);
         baseBytes[0] = netTag;
         baseBytes.set(payKeyHash, 1);
@@ -31111,7 +31746,7 @@ zoo`.split("\n");
   }
 
   // src/screens/HotWalletScreen.tsx
-  var import_react8 = __toESM(require_react());
+  var import_react9 = __toESM(require_react());
 
   // src/services/cardanoNode.ts
   var DEFAULT_KOIOS_URLS = {
@@ -31446,51 +32081,52 @@ zoo`.split("\n");
     onRenderRawQr,
     onSubmitSignedTx
   }) => {
-    const effectiveNodeConfig = (0, import_react8.useMemo)(
+    const [lang] = useWalletLanguage();
+    const effectiveNodeConfig = (0, import_react9.useMemo)(
       () => ({
         network,
         ...nodeConfig
       }),
       [network, nodeConfig]
     );
-    const [internalWatchAddress, setInternalWatchAddress] = (0, import_react8.useState)("");
-    const [internalAccountXpub, setInternalAccountXpub] = (0, import_react8.useState)("");
+    const [internalWatchAddress, setInternalWatchAddress] = (0, import_react9.useState)("");
+    const [internalAccountXpub, setInternalAccountXpub] = (0, import_react9.useState)("");
     const watchAddress = externalWatchAddress ?? internalWatchAddress;
     const accountXpub = externalAccountXpub ?? internalAccountXpub;
-    const [clipboardNotice, setClipboardNotice] = (0, import_react8.useState)("");
-    const [syncedUtxos, setSyncedUtxos] = (0, import_react8.useState)([]);
-    const [syncedProtocolParams, setSyncedProtocolParams] = (0, import_react8.useState)(null);
-    const [manualUtxoJson, setManualUtxoJson] = (0, import_react8.useState)("");
-    const [isSyncing, setIsSyncing] = (0, import_react8.useState)(false);
-    const [syncStatus, setSyncStatus] = (0, import_react8.useState)("");
-    const [recipientAddress, setRecipientAddress] = (0, import_react8.useState)("");
-    const [amountAdaInput, setAmountAdaInput] = (0, import_react8.useState)("");
-    const [tokenPolicyIdInput, setTokenPolicyIdInput] = (0, import_react8.useState)("");
-    const [tokenAssetNameHexInput, setTokenAssetNameHexInput] = (0, import_react8.useState)("");
-    const [tokenAmountInput, setTokenAmountInput] = (0, import_react8.useState)("");
-    const [ttlSlotInput, setTtlSlotInput] = (0, import_react8.useState)("99999999");
-    const [rawTxPayload, setRawTxPayload] = (0, import_react8.useState)(null);
-    const [signedQrInput, setSignedQrInput] = (0, import_react8.useState)("");
-    const [signedTxHex, setSignedTxHex] = (0, import_react8.useState)("");
-    const [signedTxHash, setSignedTxHash] = (0, import_react8.useState)("");
-    const [submitStatus, setSubmitStatus] = (0, import_react8.useState)("");
-    const [isSubmitting, setIsSubmitting] = (0, import_react8.useState)(false);
+    const [clipboardNotice, setClipboardNotice] = (0, import_react9.useState)("");
+    const [syncedUtxos, setSyncedUtxos] = (0, import_react9.useState)([]);
+    const [syncedProtocolParams, setSyncedProtocolParams] = (0, import_react9.useState)(null);
+    const [manualUtxoJson, setManualUtxoJson] = (0, import_react9.useState)("");
+    const [isSyncing, setIsSyncing] = (0, import_react9.useState)(false);
+    const [syncStatus, setSyncStatus] = (0, import_react9.useState)("");
+    const [recipientAddress, setRecipientAddress] = (0, import_react9.useState)("");
+    const [amountAdaInput, setAmountAdaInput] = (0, import_react9.useState)("");
+    const [tokenPolicyIdInput, setTokenPolicyIdInput] = (0, import_react9.useState)("");
+    const [tokenAssetNameHexInput, setTokenAssetNameHexInput] = (0, import_react9.useState)("");
+    const [tokenAmountInput, setTokenAmountInput] = (0, import_react9.useState)("");
+    const [ttlSlotInput, setTtlSlotInput] = (0, import_react9.useState)("99999999");
+    const [rawTxPayload, setRawTxPayload] = (0, import_react9.useState)(null);
+    const [signedQrInput, setSignedQrInput] = (0, import_react9.useState)("");
+    const [signedTxHex, setSignedTxHex] = (0, import_react9.useState)("");
+    const [signedTxHash, setSignedTxHash] = (0, import_react9.useState)("");
+    const [submitStatus, setSubmitStatus] = (0, import_react9.useState)("");
+    const [isSubmitting, setIsSubmitting] = (0, import_react9.useState)(false);
     const clearGeneratedTxFlow = () => {
       setRawTxPayload(null);
       setSignedTxHex("");
       setSignedTxHash("");
       setSubmitStatus("");
     };
-    const rawQrString = (0, import_react8.useMemo)(() => {
+    const rawQrString = (0, import_react9.useMemo)(() => {
       if (!rawTxPayload) return "";
       return JSON.stringify(rawTxPayload);
     }, [rawTxPayload]);
     const activeProtocolParams = syncedProtocolParams ?? protocolParams;
-    const currentUtxoSource = (0, import_react8.useMemo)(() => {
+    const currentUtxoSource = (0, import_react9.useMemo)(() => {
       if (syncedUtxos.length > 0) return syncedUtxos;
       return utxos;
     }, [syncedUtxos, utxos]);
-    const availableAssets = (0, import_react8.useMemo)(() => {
+    const availableAssets = (0, import_react9.useMemo)(() => {
       const map = /* @__PURE__ */ new Map();
       for (const u of currentUtxoSource) {
         if (!u.assets) continue;
@@ -31504,7 +32140,7 @@ zoo`.split("\n");
       }
       return Array.from(map.values());
     }, [currentUtxoSource]);
-    const totalWatchAda = (0, import_react8.useMemo)(() => {
+    const totalWatchAda = (0, import_react9.useMemo)(() => {
       let totalLovelace = 0n;
       for (const u of currentUtxoSource) {
         if (/^\d+$/.test(u.coinLovelace)) {
@@ -31515,7 +32151,7 @@ zoo`.split("\n");
       const frac = (totalLovelace % 1000000n).toString().padStart(6, "0").replace(/0+$/, "");
       return frac ? `${whole}.${frac}` : whole.toString();
     }, [currentUtxoSource]);
-    const xpubDerived = (0, import_react8.useMemo)(() => {
+    const xpubDerived = (0, import_react9.useMemo)(() => {
       if (!accountXpub.trim()) return null;
       try {
         const pool = deriveAccountAddressPoolPure(accountXpub, network, 20);
@@ -31560,10 +32196,10 @@ zoo`.split("\n");
       try {
         const res = await copyWithAutoClear(watchAddress, 6e4);
         setClipboardNotice(
-          res.copied ? "\u0110\xE3 copy \u0111\u1ECBa ch\u1EC9 v\xED (t\u1EF1 x\xF3a clipboard sau 60 gi\xE2y)." : "H\xE3y ch\u1ECDn tr\u1EF1c ti\u1EBFp \u0111\u1ECBa ch\u1EC9 \u0111\u1EC3 copy tr\xEAn thi\u1EBFt b\u1ECB n\xE0y."
+          res.copied ? tr(lang, "\u0110\xE3 copy \u0111\u1ECBa ch\u1EC9 v\xED (t\u1EF1 x\xF3a clipboard sau 60 gi\xE2y).", "Wallet address copied (clipboard auto-clears in 60s).") : tr(lang, "H\xE3y ch\u1ECDn tr\u1EF1c ti\u1EBFp \u0111\u1ECBa ch\u1EC9 \u0111\u1EC3 copy tr\xEAn thi\u1EBFt b\u1ECB n\xE0y.", "Select the address directly to copy on this device.")
         );
       } catch {
-        setClipboardNotice("Kh\xF4ng th\u1EC3 truy c\u1EADp clipboard t\u1EF1 \u0111\u1ED9ng.");
+        setClipboardNotice(tr(lang, "Kh\xF4ng th\u1EC3 truy c\u1EADp clipboard t\u1EF1 \u0111\u1ED9ng.", "Unable to access clipboard automatically."));
       }
     };
     const handleSyncFromNode = async () => {
@@ -31571,11 +32207,13 @@ zoo`.split("\n");
         const addrCheck = validateCardanoAddress(watchAddress, network);
         if (!addrCheck.valid) {
           throw new Error(
-            `\u0110\u1ECBa ch\u1EC9 v\xED theo d\xF5i (watch-only) kh\xF4ng h\u1EE3p l\u1EC7: ${addrCheck.reason}`
+            `${tr(lang, "\u0110\u1ECBa ch\u1EC9 v\xED theo d\xF5i (watch-only) kh\xF4ng h\u1EE3p l\u1EC7:", "Invalid watch-only address:")} ${addrCheck.reason}`
           );
         }
         setIsSyncing(true);
-        setSyncStatus("\u0110ang t\u1EA3i UTXO, tham s\u1ED1 giao th\u1EE9c v\xE0 slot m\u1EDBi nh\u1EA5t...");
+        setSyncStatus(
+          tr(lang, "\u0110ang t\u1EA3i UTXO, tham s\u1ED1 giao th\u1EE9c v\xE0 slot m\u1EDBi nh\u1EA5t...", "Loading latest UTXOs, protocol parameters, and slot...")
+        );
         const targetAddresses = xpubDerived?.valid ? Array.from(new Set([watchAddress.trim(), ...xpubDerived.pool.addresses].filter(Boolean))) : [watchAddress.trim()];
         const [fetchedUtxos, fetchedParams, currentSlot] = await Promise.all([
           targetAddresses.length > 1 ? fetchAddressesUtxos(effectiveNodeConfig, targetAddresses) : fetchAddressUtxos(effectiveNodeConfig, watchAddress.trim()),
@@ -31619,6 +32257,17 @@ zoo`.split("\n");
       }
       return lovelace.toString();
     };
+    const recipientPoisonWarning = (0, import_react9.useMemo)(() => {
+      if (!recipientAddress.trim()) return null;
+      const known = [
+        watchAddress,
+        externalStakeAddress ?? "",
+        ...xpubDerived?.valid ? xpubDerived.pool.addresses : [],
+        ...currentUtxoSource.map((u) => u.address)
+      ].filter(Boolean);
+      const res = detectAddressPoisoningLookalike(recipientAddress, known);
+      return res.isSuspiciousLookalike ? res : null;
+    }, [recipientAddress, watchAddress, externalStakeAddress, xpubDerived, currentUtxoSource]);
     const handleBuildRawTxQr = () => {
       try {
         const addrCheck = validateCardanoAddress(watchAddress, network);
@@ -31740,17 +32389,25 @@ zoo`.split("\n");
         setIsSubmitting(false);
       }
     };
-    return /* @__PURE__ */ import_react8.default.createElement(ScrollView, { style: styles7.container, contentContainerStyle: styles7.content }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.title }, "V\xED N\xF3ng Cardano (Watch-only & Relay)"), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.subtitle }, "M\u1EA1ng: ", network.toUpperCase(), " \u2022 Kh\xF4ng l\u01B0u seed/private key \u2022 Trao \u0111\u1ED5i qua QR"), /* @__PURE__ */ import_react8.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.cardTitle }, "1. Theo d\xF5i V\xED (Watch-only)"), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "Account xPub t\u1EEB V\xED L\u1EA1nh (t\xF9y ch\u1ECDn \u0111a \u0111\u1ECBa ch\u1EC9 0/1)"), /* @__PURE__ */ import_react8.default.createElement(
+    return /* @__PURE__ */ import_react9.default.createElement(ScrollView, { style: styles7.container, contentContainerStyle: styles7.content }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.title }, tr(lang, "V\xED N\xF3ng Cardano (Watch-only & Relay)", "Cardano Hot Wallet (Watch-only & Relay)")), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.subtitle }, tr(lang, "M\u1EA1ng:", "Network:"), " ", network.toUpperCase(), " \u2022", " ", tr(lang, "Kh\xF4ng l\u01B0u seed/private key \u2022 Trao \u0111\u1ED5i qua QR", "Zero seed/private keys \u2022 Air-gapped QR")), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.cardTitle }, tr(lang, "1. Theo d\xF5i V\xED (Watch-only)", "1. Watch-Only Wallet Setup")), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "Account xPub t\u1EEB V\xED L\u1EA1nh (t\xF9y ch\u1ECDn \u0111a \u0111\u1ECBa ch\u1EC9 0/1)", "Account xPub from Cold Wallet (optional multi-address 0/1)")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
         value: accountXpub,
         onChangeText: updateAccountXpub,
-        placeholder: 'xpub1... ho\u1EB7c JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}',
+        placeholder: tr(
+          lang,
+          'xpub1... ho\u1EB7c JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}',
+          'xpub1... or JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}'
+        ),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), onScanXpubQr ? /* @__PURE__ */ import_react8.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanXpubQr }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "Qu\xE9t M\xE3 QR Account xPub t\u1EEB V\xED L\u1EA1nh")) : null, xpubDerived ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.statusText }, xpubDerived.valid ? `xPub h\u1EE3p l\u1EC7 \u2022 Qu\xE9t ${xpubDerived.pool.addresses.length} \u0111\u1ECBa ch\u1EC9 (role 0 & 1) \u2022 Change: 1/0` : `L\u1ED7i xPub: ${xpubDerived.reason}`) : null, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "\u0110\u1ECBa ch\u1EC9 v\xED c\xF4ng khai (addr1... / addr_test1...)"), /* @__PURE__ */ import_react8.default.createElement(
+    ), onScanXpubQr ? /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanXpubQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "Qu\xE9t M\xE3 QR Account xPub t\u1EEB V\xED L\u1EA1nh", "Scan Account xPub QR from Cold Wallet"))) : null, xpubDerived ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.statusText }, xpubDerived.valid ? tr(
+      lang,
+      `xPub h\u1EE3p l\u1EC7 \u2022 Qu\xE9t ${xpubDerived.pool.addresses.length} \u0111\u1ECBa ch\u1EC9 (role 0 & 1) \u2022 Change: 1/0`,
+      `Valid xPub \u2022 Tracking ${xpubDerived.pool.addresses.length} addresses (role 0 & 1) \u2022 Change: 1/0`
+    ) : `${tr(lang, "L\u1ED7i xPub:", "xPub Error:")} ${xpubDerived.reason}`) : null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "\u0110\u1ECBa ch\u1EC9 v\xED c\xF4ng khai (addr1... / addr_test1...)", "Public Base Address (addr1... / addr_test1...)")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31760,28 +32417,28 @@ zoo`.split("\n");
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), watchAddress.trim() ? /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(
+    ), watchAddress.trim() ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
       AddressHighlight,
       {
-        label: "\u0110\u1ED1i chi\u1EBFu 6 k\xFD t\u1EF1 \u0111\u1EA7u/cu\u1ED1i:",
+        label: tr(lang, "\u0110\u1ED1i chi\u1EBFu 6 k\xFD t\u1EF1 \u0111\u1EA7u/cu\u1ED1i:", "Verify first/last 6 characters:"),
         address: watchAddress
       }
-    ), /* @__PURE__ */ import_react8.default.createElement(
+    ), /* @__PURE__ */ import_react9.default.createElement(
       TouchableOpacity,
       {
         style: styles7.btnSecondary,
         onPress: () => void handleCopyWatchAddress()
       },
-      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "Copy \u0111\u1ECBa ch\u1EC9 v\xED (t\u1EF1 x\xF3a sau 60s)")
-    )) : null, clipboardNotice ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.statusText }, clipboardNotice) : null, externalStakeAddress ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.infoText }, "Stake Addr \u0111\u1ED3ng b\u1ED9: ", externalStakeAddress.slice(0, 18), "...", externalStakeAddress.slice(-8)) : null, /* @__PURE__ */ import_react8.default.createElement(
+      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "Copy \u0111\u1ECBa ch\u1EC9 v\xED (t\u1EF1 x\xF3a sau 60s)", "Copy address (auto-clear in 60s)"))
+    )) : null, clipboardNotice ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.statusText }, clipboardNotice) : null, externalStakeAddress ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.infoText }, tr(lang, "Stake Addr \u0111\u1ED3ng b\u1ED9:", "Synced Stake Addr:"), " ", externalStakeAddress.slice(0, 18), "...", externalStakeAddress.slice(-8)) : null, /* @__PURE__ */ import_react9.default.createElement(
       TouchableOpacity,
       {
         style: [styles7.btnSecondary, isSyncing && styles7.btnDisabled],
         onPress: handleSyncFromNode,
         disabled: isSyncing
       },
-      isSyncing ? /* @__PURE__ */ import_react8.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "\u0110\u1ED3ng b\u1ED9 UTXO & Tham s\u1ED1 t\u1EEB Node")
-    ), syncStatus ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.statusText }, syncStatus) : null, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.infoText }, "S\u1ED1 d\u01B0 kh\u1EA3 d\u1EE5ng: ", totalWatchAda, " ADA (", currentUtxoSource.length, " UTXO)"), currentUtxoSource.length === 0 && /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "UTXO JSON t\u1EA1m (khi ch\u01B0a \u0111\u1ED3ng b\u1ED9 ho\u1EB7c test offline)"), /* @__PURE__ */ import_react8.default.createElement(
+      isSyncing ? /* @__PURE__ */ import_react9.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "\u0110\u1ED3ng b\u1ED9 UTXO & Tham s\u1ED1 t\u1EEB Node", "Sync UTXOs & Protocol Params from Node"))
+    ), syncStatus ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.statusText }, localizeNotice(lang, syncStatus)) : null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.infoText }, tr(lang, "S\u1ED1 d\u01B0 kh\u1EA3 d\u1EE5ng:", "Available Balance:"), " ", totalWatchAda, " ADA (", currentUtxoSource.length, " UTXO)"), currentUtxoSource.length === 0 && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "UTXO JSON t\u1EA1m (khi ch\u01B0a \u0111\u1ED3ng b\u1ED9 ho\u1EB7c test offline)", "Manual UTXO JSON (before sync or offline testing)")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: [styles7.input, styles7.multilineInput],
@@ -31794,7 +32451,7 @@ zoo`.split("\n");
         placeholder: '[{"txHashHex":"...","index":0,"address":"addr...","coinLovelace":"5000000"}]',
         placeholderTextColor: "#777"
       }
-    ))), /* @__PURE__ */ import_react8.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.cardTitle }, "2. T\u1EA1o Raw Tx & Xu\u1EA5t M\xE3 QR 1 sang V\xED L\u1EA1nh"), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "\u0110\u1ECBa ch\u1EC9 ng\u01B0\u1EDDi nh\u1EADn"), /* @__PURE__ */ import_react8.default.createElement(
+    ))), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.cardTitle }, tr(lang, "2. T\u1EA1o Raw Tx & Xu\u1EA5t M\xE3 QR 1 sang V\xED L\u1EA1nh", "2. Build Raw Tx & Export QR 1 to Cold Wallet")), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "\u0110\u1ECBa ch\u1EC9 ng\u01B0\u1EDDi nh\u1EADn", "Recipient Address")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31807,13 +32464,21 @@ zoo`.split("\n");
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), recipientAddress.trim() ? /* @__PURE__ */ import_react8.default.createElement(
+    ), recipientAddress.trim() ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
       AddressHighlight,
       {
-        label: "Ki\u1EC3m tra 6 k\xFD t\u1EF1 \u0111\u1EA7u/cu\u1ED1i ng\u01B0\u1EDDi nh\u1EADn:",
+        label: tr(
+          lang,
+          "Ki\u1EC3m tra \u0111\u1EA7u / gi\u1EEFa / cu\u1ED1i & #TAG4 ng\u01B0\u1EDDi nh\u1EADn:",
+          "Verify head / middle / tail & #TAG4:"
+        ),
         address: recipientAddress
       }
-    ) : null, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "S\u1ED1 l\u01B0\u1EE3ng ADA chuy\u1EC3n"), /* @__PURE__ */ import_react8.default.createElement(
+    ), recipientPoisonWarning?.matchedAddress ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: [styles7.statusText, { color: "#f87171", fontWeight: "700" }] }, tr(
+      lang,
+      `C\u1EA2NH B\xC1O ADDRESS POISONING: \u0110\u1ECBa ch\u1EC9 nh\u1EADn g\u1EA7n gi\u1ED1ng \u0111\u1EA7u/cu\u1ED1i v\u1EDBi ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} nh\u01B0ng KH\xC1C ph\u1EA7n gi\u1EEFa! H\xE3y ki\u1EC3m tra #TAG4 v\xE0 t\u1EEBng k\xFD t\u1EF1 \u1EDF gi\u1EEFa.`,
+      `ADDRESS POISONING ALERT: Recipient looks like ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} at head/tail but DIFFERS in the middle! Verify #TAG4 carefully.`
+    )) : null) : null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "S\u1ED1 l\u01B0\u1EE3ng ADA chuy\u1EC3n", "ADA Amount to Send")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31823,10 +32488,10 @@ zoo`.split("\n");
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         },
         keyboardType: "decimal-pad",
-        placeholder: "V\xED d\u1EE5: 10.5 (ho\u1EB7c ~1.5\u20132 ADA n\u1EBFu k\xE8m Token)",
+        placeholder: tr(lang, "V\xED d\u1EE5: 10.5 (ho\u1EB7c ~1.5\u20132 ADA n\u1EBFu k\xE8m Token)", "e.g. 10.5 (or ~1.5\u20132 ADA with Token)"),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "\u0110\xEDnh k\xE8m Native Token / NFT (t\xF9y ch\u1ECDn)"), availableAssets.length > 0 && /* @__PURE__ */ import_react8.default.createElement(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 6 } }, availableAssets.map((a) => /* @__PURE__ */ import_react8.default.createElement(
+    ), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "\u0110\xEDnh k\xE8m Native Token / NFT (t\xF9y ch\u1ECDn)", "Attach Native Token / NFT (optional)")), availableAssets.length > 0 && /* @__PURE__ */ import_react9.default.createElement(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 6 } }, availableAssets.map((a) => /* @__PURE__ */ import_react9.default.createElement(
       TouchableOpacity,
       {
         key: `${a.policyIdHex}:${a.assetNameHex}`,
@@ -31838,8 +32503,8 @@ zoo`.split("\n");
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         }
       },
-      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, a.policyIdHex.slice(0, 8), "... (", a.total.toString(), ")")
-    ))), /* @__PURE__ */ import_react8.default.createElement(
+      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, a.policyIdHex.slice(0, 8), "... (", a.total.toString(), ")")
+    ))), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31848,11 +32513,11 @@ zoo`.split("\n");
           setTokenPolicyIdInput(val);
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         },
-        placeholder: "Policy ID (56 hex) \u2014 \u0111\u1EC3 tr\u1ED1ng n\u1EBFu ch\u1EC9 chuy\u1EC3n ADA",
+        placeholder: tr(lang, "Policy ID (56 hex) \u2014 \u0111\u1EC3 tr\u1ED1ng n\u1EBFu ch\u1EC9 chuy\u1EC3n ADA", "Policy ID (56 hex) \u2014 leave empty for ADA only"),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), (tokenPolicyIdInput.trim() || tokenAmountInput.trim()) && /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(
+    ), (tokenPolicyIdInput.trim() || tokenAmountInput.trim()) && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31861,11 +32526,11 @@ zoo`.split("\n");
           setTokenAssetNameHexInput(val);
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         },
-        placeholder: "Asset Name Hex (v\xED d\u1EE5: 484f534b59)",
+        placeholder: tr(lang, "Asset Name Hex (v\xED d\u1EE5: 484f534b59)", "Asset Name Hex (e.g. 484f534b59)"),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), /* @__PURE__ */ import_react8.default.createElement(
+    ), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31875,10 +32540,10 @@ zoo`.split("\n");
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         },
         keyboardType: "number-pad",
-        placeholder: "S\u1ED1 l\u01B0\u1EE3ng token (s\u1ED1 nguy\xEAn d\u01B0\u01A1ng)",
+        placeholder: tr(lang, "S\u1ED1 l\u01B0\u1EE3ng token (s\u1ED1 nguy\xEAn d\u01B0\u01A1ng)", "Token quantity (positive integer)"),
         placeholderTextColor: "#777"
       }
-    )), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.label }, "TTL Slot (th\u1EDDi h\u1EA1n hi\u1EC7u l\u1EF1c giao d\u1ECBch)"), /* @__PURE__ */ import_react8.default.createElement(
+    )), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.label }, tr(lang, "TTL Slot (th\u1EDDi h\u1EA1n hi\u1EC7u l\u1EF1c giao d\u1ECBch)", "TTL Slot (transaction expiry)")), /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: styles7.input,
@@ -31891,25 +32556,29 @@ zoo`.split("\n");
         placeholder: "99999999",
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react8.default.createElement(TouchableOpacity, { style: styles7.btnPrimary, onPress: handleBuildRawTxQr }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "T\u1EA1o Raw Tx & Xu\u1EA5t M\xE3 QR 1")), rawTxPayload && /* @__PURE__ */ import_react8.default.createElement(View, { style: styles7.infoBox }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.infoText }, "Tx Body Hash: ", rawTxPayload.txBodyHashHex), /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.infoText }, "Ph\xED \u01B0\u1EDBc t\xEDnh: ", lovelaceToAdaDisplay2(rawTxPayload.feeLovelace), " ADA"), onRenderRawQr ? /* @__PURE__ */ import_react8.default.createElement(View, { style: styles7.qrSlot }, onRenderRawQr(rawQrString)) : /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.monoSmall, selectable: true }, rawQrString))), /* @__PURE__ */ import_react8.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.cardTitle }, "3. Qu\xE9t M\xE3 QR 2 (Signed Tx) & Ph\xE1t S\xF3ng"), onOpenQrScanner ? /* @__PURE__ */ import_react8.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "M\u1EDF Camera Qu\xE9t M\xE3 QR 2 t\u1EEB V\xED L\u1EA1nh")) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(
+    ), /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles7.btnPrimary, onPress: handleBuildRawTxQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "T\u1EA1o Raw Tx & Xu\u1EA5t M\xE3 QR 1", "Build Raw Tx & Show QR 1"))), rawTxPayload && /* @__PURE__ */ import_react9.default.createElement(View, { style: styles7.infoBox }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.infoText }, "Tx Body Hash: ", rawTxPayload.txBodyHashHex), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.infoText }, tr(lang, "Ph\xED \u01B0\u1EDBc t\xEDnh:", "Estimated Fee:"), " ", lovelaceToAdaDisplay2(rawTxPayload.feeLovelace), " ADA"), onRenderRawQr ? /* @__PURE__ */ import_react9.default.createElement(View, { style: styles7.qrSlot }, onRenderRawQr(rawQrString)) : /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.monoSmall, selectable: true }, rawQrString))), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles7.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.cardTitle }, tr(lang, "3. Qu\xE9t M\xE3 QR 2 (Signed Tx) & Ph\xE1t S\xF3ng", "3. Scan QR 2 (Signed Tx) & Broadcast")), onOpenQrScanner ? /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "M\u1EDF Camera Qu\xE9t M\xE3 QR 2 t\u1EEB V\xED L\u1EA1nh", "Open Camera to Scan QR 2 from Cold Wallet"))) : /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
       TextInput,
       {
         style: [styles7.input, styles7.multilineInput],
         value: signedQrInput,
         onChangeText: setSignedQrInput,
         multiline: true,
-        placeholder: "D\xE1n JSON CARDANO_SIGNED_TX ho\u1EB7c signedTxHex \u0111\xE3 k\xFD t\u1EEB V\xED L\u1EA1nh...",
+        placeholder: tr(
+          lang,
+          "D\xE1n JSON CARDANO_SIGNED_TX ho\u1EB7c signedTxHex \u0111\xE3 k\xFD t\u1EEB V\xED L\u1EA1nh...",
+          "Paste CARDANO_SIGNED_TX JSON or signedTxHex from Cold Wallet..."
+        ),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react8.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, "X\xE1c th\u1EF1c M\xE3 QR 2"))), signedTxHash ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.infoText }, "Signed Tx Hash: ", signedTxHash) : null, /* @__PURE__ */ import_react8.default.createElement(
+    ), /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles7.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, tr(lang, "X\xE1c th\u1EF1c M\xE3 QR 2", "Verify QR 2")))), signedTxHash ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.infoText }, "Signed Tx Hash: ", signedTxHash) : null, /* @__PURE__ */ import_react9.default.createElement(
       TouchableOpacity,
       {
         style: [styles7.btnSend, (!signedTxHex || isSubmitting) && styles7.btnDisabled],
         onPress: handleBroadcastSignedTx,
         disabled: !signedTxHex || isSubmitting
       },
-      /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.btnText }, isSubmitting ? "\u0110ang ph\xE1t s\xF3ng..." : "Ph\xE1t S\xF3ng Giao D\u1ECBch L\xEAn Cardano")
-    ), submitStatus ? /* @__PURE__ */ import_react8.default.createElement(Text, { style: styles7.statusText }, submitStatus) : null));
+      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.btnText }, isSubmitting ? tr(lang, "\u0110ang ph\xE1t s\xF3ng...", "Broadcasting...") : tr(lang, "Ph\xE1t S\xF3ng Giao D\u1ECBch L\xEAn Cardano", "Broadcast Transaction to Cardano"))
+    ), submitStatus ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles7.statusText }, localizeNotice(lang, submitStatus)) : null));
   };
   var styles7 = StyleSheet.create({
     container: { flex: 1, backgroundColor: "#0f172a" },
@@ -31974,7 +32643,7 @@ zoo`.split("\n");
   });
 
   // src/screens/StakingScreen.tsx
-  var import_react9 = __toESM(require_react());
+  var import_react10 = __toESM(require_react());
   var DEFAULT_PROTOCOL_PARAMS2 = {
     minFeeA: "44",
     minFeeB: "155381",
@@ -32019,37 +32688,38 @@ zoo`.split("\n");
     onOpenQrScanner,
     onSubmitSignedTx
   }) => {
-    const effectiveNodeConfig = (0, import_react9.useMemo)(
+    const [lang] = useWalletLanguage();
+    const effectiveNodeConfig = (0, import_react10.useMemo)(
       () => ({
         network,
         ...nodeConfig
       }),
       [network, nodeConfig]
     );
-    const [internalBaseAddress, setInternalBaseAddress] = (0, import_react9.useState)("");
-    const [internalStakeAddress, setInternalStakeAddress] = (0, import_react9.useState)("");
+    const [internalBaseAddress, setInternalBaseAddress] = (0, import_react10.useState)("");
+    const [internalStakeAddress, setInternalStakeAddress] = (0, import_react10.useState)("");
     const baseAddress = externalWatchAddress ?? internalBaseAddress;
     const stakeAddress = externalStakeAddress ?? internalStakeAddress;
-    const [stakeKeyHashHex, setStakeKeyHashHex] = (0, import_react9.useState)("");
-    const [syncedUtxos, setSyncedUtxos] = (0, import_react9.useState)([]);
-    const [syncedProtocolParams, setSyncedProtocolParams] = (0, import_react9.useState)(null);
-    const [syncedStakingInfo, setSyncedStakingInfo] = (0, import_react9.useState)(
+    const [stakeKeyHashHex, setStakeKeyHashHex] = (0, import_react10.useState)("");
+    const [syncedUtxos, setSyncedUtxos] = (0, import_react10.useState)([]);
+    const [syncedProtocolParams, setSyncedProtocolParams] = (0, import_react10.useState)(null);
+    const [syncedStakingInfo, setSyncedStakingInfo] = (0, import_react10.useState)(
       null
     );
-    const [manualUtxoJson, setManualUtxoJson] = (0, import_react9.useState)("");
-    const [isSyncing, setIsSyncing] = (0, import_react9.useState)(false);
-    const [syncStatus, setSyncStatus] = (0, import_react9.useState)("");
-    const [actionMode, setActionMode] = (0, import_react9.useState)("DELEGATE");
-    const [poolIdInput, setPoolIdInput] = (0, import_react9.useState)("");
-    const [drepTargetInput, setDrepTargetInput] = (0, import_react9.useState)("ABSTAIN");
-    const [withdrawAdaInput, setWithdrawAdaInput] = (0, import_react9.useState)("");
-    const [ttlSlotInput, setTtlSlotInput] = (0, import_react9.useState)("99999999");
-    const [rawTxPayload, setRawTxPayload] = (0, import_react9.useState)(null);
-    const [signedQrInput, setSignedQrInput] = (0, import_react9.useState)("");
-    const [signedTxHex, setSignedTxHex] = (0, import_react9.useState)("");
-    const [signedTxHash, setSignedTxHash] = (0, import_react9.useState)("");
-    const [submitStatus, setSubmitStatus] = (0, import_react9.useState)("");
-    const [isSubmitting, setIsSubmitting] = (0, import_react9.useState)(false);
+    const [manualUtxoJson, setManualUtxoJson] = (0, import_react10.useState)("");
+    const [isSyncing, setIsSyncing] = (0, import_react10.useState)(false);
+    const [syncStatus, setSyncStatus] = (0, import_react10.useState)("");
+    const [actionMode, setActionMode] = (0, import_react10.useState)("DELEGATE");
+    const [poolIdInput, setPoolIdInput] = (0, import_react10.useState)("");
+    const [drepTargetInput, setDrepTargetInput] = (0, import_react10.useState)("ABSTAIN");
+    const [withdrawAdaInput, setWithdrawAdaInput] = (0, import_react10.useState)("");
+    const [ttlSlotInput, setTtlSlotInput] = (0, import_react10.useState)("99999999");
+    const [rawTxPayload, setRawTxPayload] = (0, import_react10.useState)(null);
+    const [signedQrInput, setSignedQrInput] = (0, import_react10.useState)("");
+    const [signedTxHex, setSignedTxHex] = (0, import_react10.useState)("");
+    const [signedTxHash, setSignedTxHash] = (0, import_react10.useState)("");
+    const [submitStatus, setSubmitStatus] = (0, import_react10.useState)("");
+    const [isSubmitting, setIsSubmitting] = (0, import_react10.useState)(false);
     const clearGeneratedTxFlow = () => {
       setRawTxPayload(null);
       setSignedTxHex("");
@@ -32100,53 +32770,69 @@ zoo`.split("\n");
         clearGeneratedTxFlow();
       }
     };
-    const rawQrString = (0, import_react9.useMemo)(() => {
+    const rawQrString = (0, import_react10.useMemo)(() => {
       if (!rawTxPayload) return "";
       return JSON.stringify(rawTxPayload);
     }, [rawTxPayload]);
-    const poolPreview = (0, import_react9.useMemo)(() => {
+    const poolPreview = (0, import_react10.useMemo)(() => {
       if (!poolIdInput.trim()) return null;
       return normalizeAndValidatePoolId(poolIdInput);
     }, [poolIdInput]);
-    const drepPreview = (0, import_react9.useMemo)(() => {
+    const drepPreview = (0, import_react10.useMemo)(() => {
       if (!drepTargetInput.trim()) return null;
       return normalizeAndValidateDRepTarget(drepTargetInput);
     }, [drepTargetInput]);
     const activeProtocolParams = syncedProtocolParams ?? protocolParams;
     const activeStakingInfo = syncedStakingInfo ?? stakingInfo;
     const activeUtxoList = syncedUtxos.length > 0 ? syncedUtxos : utxos;
-    const stakingStateWarning = (0, import_react9.useMemo)(() => {
+    const stakingStateWarning = (0, import_react10.useMemo)(() => {
       if (!activeStakingInfo) return "";
       if (actionMode === "REGISTER" && activeStakingInfo.isRegistered === true) {
-        return "L\u01B0u \xFD: Node b\xE1o stake key n\xE0y \u0111\xE3 \u0111\u0103ng k\xFD; d\u1EF1ng th\xEAm ch\u1EE9ng ch\u1EC9 REGISTER c\xF3 th\u1EC3 b\u1ECB t\u1EEB ch\u1ED1i.";
+        return tr(
+          lang,
+          "L\u01B0u \xFD: Node b\xE1o stake key n\xE0y \u0111\xE3 \u0111\u0103ng k\xFD; d\u1EF1ng th\xEAm ch\u1EE9ng ch\u1EC9 REGISTER c\xF3 th\u1EC3 b\u1ECB t\u1EEB ch\u1ED1i.",
+          "Notice: Node reports this stake key is already registered; another REGISTER cert may be rejected."
+        );
       }
       if (actionMode === "DEREGISTER") {
         if (activeStakingInfo.isRegistered === false) {
-          return "L\u01B0u \xFD: Node b\xE1o stake key n\xE0y hi\u1EC7n ch\u01B0a \u0111\u0103ng k\xFD; giao d\u1ECBch h\u1EE7y \u0111\u0103ng k\xFD c\xF3 th\u1EC3 b\u1ECB t\u1EEB ch\u1ED1i.";
+          return tr(
+            lang,
+            "L\u01B0u \xFD: Node b\xE1o stake key n\xE0y hi\u1EC7n ch\u01B0a \u0111\u0103ng k\xFD; giao d\u1ECBch h\u1EE7y \u0111\u0103ng k\xFD c\xF3 th\u1EC3 b\u1ECB t\u1EEB ch\u1ED1i.",
+            "Notice: Node reports this stake key is not registered; deregistration may fail."
+          );
         }
         const rewardStr = activeStakingInfo.availableRewardsLovelace ?? "0";
         if (/^\d+$/.test(rewardStr) && BigInt(rewardStr) > 0n) {
-          return `C\u1EA3nh b\xE1o: Stake address \u0111ang c\xF3 ${lovelaceToAdaDisplay3(
-            rewardStr
-          )} ADA reward ch\u01B0a r\xFAt. N\xEAn r\xFAt reward (WITHDRAW) tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.`;
+          return tr(
+            lang,
+            `C\u1EA3nh b\xE1o: Stake address \u0111ang c\xF3 ${lovelaceToAdaDisplay3(rewardStr)} ADA reward ch\u01B0a r\xFAt. N\xEAn r\xFAt reward (WITHDRAW) tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.`,
+            `Warning: Stake address still has ${lovelaceToAdaDisplay3(rewardStr)} ADA unclaimed rewards. Withdraw rewards first before deregistering.`
+          );
         }
       }
       if (actionMode === "WITHDRAW") {
         const rewardStr = activeStakingInfo.availableRewardsLovelace ?? "0";
         if (!/^\d+$/.test(rewardStr) || BigInt(rewardStr) <= 0n) {
-          return "L\u01B0u \xFD: Node b\xE1o s\u1ED1 d\u01B0 reward kh\u1EA3 d\u1EE5ng hi\u1EC7n b\u1EB1ng 0 ADA.";
+          return tr(
+            lang,
+            "L\u01B0u \xFD: Node b\xE1o s\u1ED1 d\u01B0 reward kh\u1EA3 d\u1EE5ng hi\u1EC7n b\u1EB1ng 0 ADA.",
+            "Notice: Node reports 0 ADA available staking rewards."
+          );
         }
       }
       return "";
-    }, [activeStakingInfo, actionMode]);
+    }, [activeStakingInfo, actionMode, lang]);
     const handleSyncStakingFromNode = async () => {
       try {
         const baseCheck = validateCardanoAddress(baseAddress, network);
         if (!baseCheck.valid) {
-          throw new Error(`Base Address kh\xF4ng h\u1EE3p l\u1EC7: ${baseCheck.reason}`);
+          throw new Error(`${tr(lang, "Base Address kh\xF4ng h\u1EE3p l\u1EC7:", "Invalid Base Address:")} ${baseCheck.reason}`);
         }
         setIsSyncing(true);
-        setSyncStatus("\u0110ang \u0111\u1ED3ng b\u1ED9 UTXO, tham s\u1ED1 giao th\u1EE9c v\xE0 tr\u1EA1ng th\xE1i staking...");
+        setSyncStatus(
+          tr(lang, "\u0110ang \u0111\u1ED3ng b\u1ED9 UTXO, tham s\u1ED1 giao th\u1EE9c v\xE0 tr\u1EA1ng th\xE1i staking...", "Syncing UTXOs, protocol parameters, and staking status...")
+        );
         const [fetchedUtxos, fetchedParams, currentSlot, fetchedStaking] = await Promise.all([
           fetchAddressUtxos(effectiveNodeConfig, baseAddress.trim()),
           fetchProtocolParams(effectiveNodeConfig),
@@ -32306,45 +32992,45 @@ zoo`.split("\n");
         setIsSubmitting(false);
       }
     };
-    return /* @__PURE__ */ import_react9.default.createElement(ScrollView, { style: styles8.container, contentContainerStyle: styles8.content }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.title }, "Staking & \u1EE6y Th\xE1c Pool (V\xED N\xF3ng)"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.subtitle }, "M\u1EA1ng: ", network.toUpperCase(), " \u2022 T\u1EA1o Raw Tx staking qua QR cho V\xED L\u1EA1nh k\xFD"), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.cardTitle }, "1. Th\xF4ng Tin V\xED & Tr\u1EA1ng Th\xE1i Staking"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "Base Address (nh\u1EADn ti\u1EC1n th\u1EEBa / change)"), /* @__PURE__ */ import_react9.default.createElement(
+    return /* @__PURE__ */ import_react10.default.createElement(ScrollView, { style: styles8.container, contentContainerStyle: styles8.content }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.title }, tr(lang, "Staking & \u1EE6y Th\xE1c Pool (V\xED N\xF3ng)", "Staking & Pool Delegation (Hot Wallet)")), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.subtitle }, tr(lang, "M\u1EA1ng:", "Network:"), " ", network.toUpperCase(), " \u2022", " ", tr(lang, "T\u1EA1o Raw Tx staking qua QR cho V\xED L\u1EA1nh k\xFD", "Build staking Raw Tx via QR for Cold Wallet")), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.cardTitle }, tr(lang, "1. Th\xF4ng Tin V\xED & Tr\u1EA1ng Th\xE1i Staking", "1. Wallet & Staking Status")), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "Base Address (nh\u1EADn ti\u1EC1n th\u1EEBa / change)", "Base Address (receives change)")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
         value: baseAddress,
         onChangeText: updateBaseAddress,
-        placeholder: "addr1... ho\u1EB7c addr_test1...",
+        placeholder: tr(lang, "addr1... ho\u1EB7c addr_test1...", "addr1... or addr_test1..."),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "Stake / Reward Address (d\xF9ng khi r\xFAt th\u01B0\u1EDFng)"), /* @__PURE__ */ import_react9.default.createElement(
+    ), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "Stake / Reward Address (d\xF9ng khi r\xFAt th\u01B0\u1EDFng)", "Stake / Reward Address (for rewards)")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
         value: stakeAddress,
         onChangeText: updateStakeAddress,
-        placeholder: "stake1... ho\u1EB7c stake_test1...",
+        placeholder: tr(lang, "stake1... ho\u1EB7c stake_test1...", "stake1... or stake_test1..."),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "Stake Key Hash (Hex 56 k\xFD t\u1EF1)"), /* @__PURE__ */ import_react9.default.createElement(
+    ), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "Stake Key Hash (Hex 56 k\xFD t\u1EF1)", "Stake Key Hash (56 hex chars)")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
         value: stakeKeyHashHex,
         onChangeText: handleStakeKeyHashChange,
-        placeholder: "28-byte hex (56 k\xFD t\u1EF1)",
+        placeholder: tr(lang, "28-byte hex (56 k\xFD t\u1EF1)", "28-byte hex (56 chars)"),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), /* @__PURE__ */ import_react9.default.createElement(
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnSecondary, isSyncing && styles8.btnDisabled],
         onPress: handleSyncStakingFromNode,
         disabled: isSyncing
       },
-      isSyncing ? /* @__PURE__ */ import_react9.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "\u0110\u1ED3ng b\u1ED9 UTXO & Tr\u1EA1ng th\xE1i Staking t\u1EEB Node")
-    ), syncStatus ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.statusText }, syncStatus) : null, /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "UTXO kh\u1EA3 d\u1EE5ng: ", activeUtxoList.length, " UTXO"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Tr\u1EA1ng th\xE1i \u0111\u0103ng k\xFD key:", " ", activeStakingInfo?.isRegistered === void 0 ? "Ch\u01B0a \u0111\u1ED3ng b\u1ED9 node" : activeStakingInfo.isRegistered ? "\u0110\xE3 \u0111\u0103ng k\xFD" : "Ch\u01B0a \u0111\u0103ng k\xFD"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Pool hi\u1EC7n t\u1EA1i: ", activeStakingInfo?.delegatedPoolId || "Ch\u01B0a \u1EE7y th\xE1c"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Reward kh\u1EA3 d\u1EE5ng: ", lovelaceToAdaDisplay3(activeStakingInfo?.availableRewardsLovelace), " ", "ADA")), activeUtxoList.length === 0 && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "UTXO JSON t\u1EA1m (khi ch\u01B0a \u0111\u1ED3ng b\u1ED9 ho\u1EB7c test offline)"), /* @__PURE__ */ import_react9.default.createElement(
+      isSyncing ? /* @__PURE__ */ import_react10.default.createElement(ActivityIndicator, { color: "#ffffff", size: "small" }) : /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "\u0110\u1ED3ng b\u1ED9 UTXO & Tr\u1EA1ng th\xE1i Staking t\u1EEB Node", "Sync UTXOs & Staking Status from Node"))
+    ), syncStatus ? /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.statusText }, localizeNotice(lang, syncStatus)) : null, /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(lang, "UTXO kh\u1EA3 d\u1EE5ng:", "Available UTXOs:"), " ", activeUtxoList.length, " UTXO"), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(lang, "Tr\u1EA1ng th\xE1i \u0111\u0103ng k\xFD key:", "Stake key status:"), " ", activeStakingInfo?.isRegistered === void 0 ? tr(lang, "Ch\u01B0a \u0111\u1ED3ng b\u1ED9 node", "Not synced") : activeStakingInfo.isRegistered ? tr(lang, "\u0110\xE3 \u0111\u0103ng k\xFD", "Registered") : tr(lang, "Ch\u01B0a \u0111\u0103ng k\xFD", "Not registered")), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(lang, "Pool hi\u1EC7n t\u1EA1i:", "Current Pool:"), " ", activeStakingInfo?.delegatedPoolId || tr(lang, "Ch\u01B0a \u1EE7y th\xE1c", "Not delegated")), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(lang, "Reward kh\u1EA3 d\u1EE5ng:", "Available Rewards:"), " ", lovelaceToAdaDisplay3(activeStakingInfo?.availableRewardsLovelace), " ADA")), activeUtxoList.length === 0 && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "UTXO JSON t\u1EA1m (khi ch\u01B0a \u0111\u1ED3ng b\u1ED9 ho\u1EB7c test offline)", "Manual UTXO JSON (before sync or offline testing)")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: [styles8.input, styles8.multilineInput],
@@ -32359,42 +33045,46 @@ zoo`.split("\n");
         placeholder: '[{"txHashHex":"...","index":0,"address":"addr...","coinLovelace":"10000000"}]',
         placeholderTextColor: "#777"
       }
-    ))), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.cardTitle }, "2. D\u1EF1ng Giao D\u1ECBch Staking & Xu\u1EA5t M\xE3 QR 1"), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.row }, /* @__PURE__ */ import_react9.default.createElement(
+    ))), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.cardTitle }, tr(lang, "2. D\u1EF1ng Giao D\u1ECBch Staking & Xu\u1EA5t M\xE3 QR 1", "2. Build Staking Raw Tx & Export QR 1")), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.row }, /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnMode, actionMode === "REGISTER" && styles8.btnModeActive],
         onPress: () => handleActionModeChange("REGISTER")
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "\u0110\u0103ng k\xFD Key")
-    ), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "\u0110\u0103ng k\xFD Key", "Register Key"))
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnMode, actionMode === "DELEGATE" && styles8.btnModeActive],
         onPress: () => handleActionModeChange("DELEGATE")
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "\u1EE6y th\xE1c Pool")
-    ), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "\u1EE6y th\xE1c Pool", "Delegate Pool"))
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnMode, actionMode === "VOTE_DELEGATE" && styles8.btnModeActive],
         onPress: () => handleActionModeChange("VOTE_DELEGATE")
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "\u1EE6y quy\u1EC1n DRep")
-    ), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "\u1EE6y quy\u1EC1n DRep", "Vote DRep"))
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnMode, actionMode === "WITHDRAW" && styles8.btnModeActive],
         onPress: () => handleActionModeChange("WITHDRAW")
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "R\xFAt Reward")
-    ), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "R\xFAt Reward", "Withdraw"))
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnMode, actionMode === "DEREGISTER" && styles8.btnModeActive],
         onPress: () => handleActionModeChange("DEREGISTER")
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "H\u1EE7y \u0111\u0103ng k\xFD Key")
-    )), stakingStateWarning ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.statusText }, stakingStateWarning) : null, actionMode === "VOTE_DELEGATE" && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "\u1EE6y quy\u1EC1n bi\u1EC3u quy\u1EBFt Conway (b\u1EAFt bu\u1ED9c \u0111\u1EC3 r\xFAt th\u01B0\u1EDFng Staking tr\xEAn Conway):"), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.row }, /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "H\u1EE7y \u0111\u0103ng k\xFD Key", "Deregister Key"))
+    )), stakingStateWarning ? /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.statusText }, stakingStateWarning) : null, actionMode === "VOTE_DELEGATE" && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(
+      lang,
+      "\u1EE6y quy\u1EC1n bi\u1EC3u quy\u1EBFt Conway (b\u1EAFt bu\u1ED9c \u0111\u1EC3 r\xFAt th\u01B0\u1EDFng Staking tr\xEAn Conway):",
+      "Conway Governance Vote Delegation (required to withdraw rewards in Conway):"
+    )), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.row }, /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [
@@ -32406,8 +33096,8 @@ zoo`.split("\n");
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         }
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "Abstain (Khuy\xEAn d\xF9ng)")
-    ), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "Abstain (Khuy\xEAn d\xF9ng)", "Abstain (Recommended)"))
+    ), /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [
@@ -32419,8 +33109,8 @@ zoo`.split("\n");
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         }
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "No Confidence")
-    )), /* @__PURE__ */ import_react9.default.createElement(
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, "No Confidence")
+    )), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
@@ -32429,11 +33119,15 @@ zoo`.split("\n");
           setDrepTargetInput(val);
           if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
         },
-        placeholder: "ABSTAIN, NO_CONFIDENCE, drep1... ho\u1EB7c hex 56 k\xFD t\u1EF1",
+        placeholder: tr(
+          lang,
+          "ABSTAIN, NO_CONFIDENCE, drep1... ho\u1EB7c hex 56 k\xFD t\u1EF1",
+          "ABSTAIN, NO_CONFIDENCE, drep1... or 56-hex DRep ID"
+        ),
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), drepPreview && /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, drepPreview.valid ? `H\u1EE3p l\u1EC7: ${drepPreview.drepTargetType}${drepPreview.drepBech32 ? ` (${drepPreview.drepBech32})` : ""}` : `C\u1EA3nh b\xE1o DRep: ${drepPreview.reason}`)), actionMode === "DELEGATE" && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "Pool ID (pool1... ho\u1EB7c hex 56 k\xFD t\u1EF1)"), /* @__PURE__ */ import_react9.default.createElement(
+    ), drepPreview && /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, drepPreview.valid ? `${tr(lang, "H\u1EE3p l\u1EC7:", "Valid:")} ${drepPreview.drepTargetType}${drepPreview.drepBech32 ? ` (${drepPreview.drepBech32})` : ""}` : `${tr(lang, "C\u1EA3nh b\xE1o DRep:", "DRep Warning:")} ${drepPreview.reason}`)), actionMode === "DELEGATE" && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "Pool ID (pool1... ho\u1EB7c hex 56 k\xFD t\u1EF1)", "Pool ID (pool1... or 56 hex chars)")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
@@ -32443,17 +33137,25 @@ zoo`.split("\n");
         placeholderTextColor: "#777",
         autoCapitalize: "none"
       }
-    ), poolPreview && /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, poolPreview.valid ? `Pool h\u1EE3p l\u1EC7: ${poolPreview.bech32PoolId}` : `C\u1EA3nh b\xE1o Pool: ${poolPreview.reason}`)), actionMode === "WITHDRAW" && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "S\u1ED1 ADA reward mu\u1ED1n r\xFAt"), /* @__PURE__ */ import_react9.default.createElement(
+    ), poolPreview && /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, poolPreview.valid ? `${tr(lang, "Pool h\u1EE3p l\u1EC7:", "Valid Pool:")} ${poolPreview.bech32PoolId}` : `${tr(lang, "C\u1EA3nh b\xE1o Pool:", "Pool Warning:")} ${poolPreview.reason}`)), actionMode === "WITHDRAW" && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, tr(lang, "S\u1ED1 ADA reward mu\u1ED1n r\xFAt", "Reward ADA Amount to Withdraw")), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
         value: withdrawAdaInput,
         onChangeText: handleWithdrawAdaChange,
         keyboardType: "decimal-pad",
-        placeholder: "V\xED d\u1EE5: 12.5",
+        placeholder: tr(lang, "V\xED d\u1EE5: 12.5", "e.g. 12.5"),
         placeholderTextColor: "#777"
       }
-    )), actionMode === "DEREGISTER" && /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "\u2022 H\u1EE7y \u0111\u0103ng k\xFD Stake Key: ho\xE0n tr\u1EA3 ~2 ADA ti\u1EC1n c\u1ECDc v\u1EC1 v\xED"), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "\u2022 L\u01B0u \xFD: N\u1EBFu stake address c\xF2n reward t\xEDch l\u0169y ch\u01B0a r\xFAt, h\xE3y r\xFAt reward tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD stake key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.")), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.label }, "TTL Slot"), /* @__PURE__ */ import_react9.default.createElement(
+    )), actionMode === "DEREGISTER" && /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(
+      lang,
+      "\u2022 H\u1EE7y \u0111\u0103ng k\xFD Stake Key: ho\xE0n tr\u1EA3 ~2 ADA ti\u1EC1n c\u1ECDc v\u1EC1 v\xED",
+      "\u2022 Stake Key Deregistration: refunds ~2 ADA key deposit to wallet"
+    )), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(
+      lang,
+      "\u2022 L\u01B0u \xFD: N\u1EBFu stake address c\xF2n reward t\xEDch l\u0169y ch\u01B0a r\xFAt, h\xE3y r\xFAt reward tr\u01B0\u1EDBc khi h\u1EE7y \u0111\u0103ng k\xFD stake key \u0111\u1EC3 tr\xE1nh b\u1ECF s\xF3t ph\u1EA7n th\u01B0\u1EDFng.",
+      "\u2022 Note: If rewards remain unwithdrawn, withdraw them before deregistering your stake key."
+    ))), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.label }, "TTL Slot"), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: styles8.input,
@@ -32463,25 +33165,29 @@ zoo`.split("\n");
         placeholder: "99999999",
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles8.btnPrimary, onPress: handleBuildStakingRawTx }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "T\u1EA1o Raw Tx Staking & Xu\u1EA5t M\xE3 QR 1")), rawTxPayload && /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Tx Body Hash: ", rawTxPayload.txBodyHashHex), /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Ph\xED giao d\u1ECBch: ", lovelaceToAdaDisplay3(rawTxPayload.feeLovelace), " ADA \u2022 Certs:", " ", certificatesCountText(rawTxPayload.rawTxHex)), onRenderRawQr ? /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.qrSlot }, onRenderRawQr(rawQrString)) : /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.monoSmall, selectable: true }, rawQrString))), /* @__PURE__ */ import_react9.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.cardTitle }, "3. Qu\xE9t M\xE3 QR 2 (Signed Tx) & Ph\xE1t S\xF3ng"), onOpenQrScanner ? /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles8.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "M\u1EDF Camera Qu\xE9t M\xE3 QR 2 t\u1EEB V\xED L\u1EA1nh")) : /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
+    ), /* @__PURE__ */ import_react10.default.createElement(TouchableOpacity, { style: styles8.btnPrimary, onPress: handleBuildStakingRawTx }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "T\u1EA1o Raw Tx Staking & Xu\u1EA5t M\xE3 QR 1", "Build Staking Raw Tx & Show QR 1"))), rawTxPayload && /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.infoBox }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, "Tx Body Hash: ", rawTxPayload.txBodyHashHex), /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, tr(lang, "Ph\xED giao d\u1ECBch:", "Transaction Fee:"), " ", lovelaceToAdaDisplay3(rawTxPayload.feeLovelace), " ADA \u2022 Certs:", " ", certificatesCountText(rawTxPayload.rawTxHex)), onRenderRawQr ? /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.qrSlot }, onRenderRawQr(rawQrString)) : /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.monoSmall, selectable: true }, rawQrString))), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles8.card }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.cardTitle }, tr(lang, "3. Qu\xE9t M\xE3 QR 2 (Signed Tx) & Ph\xE1t S\xF3ng", "3. Scan QR 2 (Signed Tx) & Broadcast")), onOpenQrScanner ? /* @__PURE__ */ import_react10.default.createElement(TouchableOpacity, { style: styles8.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "M\u1EDF Camera Qu\xE9t M\xE3 QR 2 t\u1EEB V\xED L\u1EA1nh", "Open Camera to Scan QR 2 from Cold Wallet"))) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         style: [styles8.input, styles8.multilineInput],
         value: signedQrInput,
         onChangeText: setSignedQrInput,
         multiline: true,
-        placeholder: "D\xE1n JSON CARDANO_SIGNED_TX ho\u1EB7c signedTxHex \u0111\xE3 k\xFD t\u1EEB V\xED L\u1EA1nh...",
+        placeholder: tr(
+          lang,
+          "D\xE1n JSON CARDANO_SIGNED_TX ho\u1EB7c signedTxHex \u0111\xE3 k\xFD t\u1EEB V\xED L\u1EA1nh...",
+          "Paste CARDANO_SIGNED_TX JSON or signedTxHex from Cold Wallet..."
+        ),
         placeholderTextColor: "#777"
       }
-    ), /* @__PURE__ */ import_react9.default.createElement(TouchableOpacity, { style: styles8.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, "X\xE1c th\u1EF1c M\xE3 QR 2"))), signedTxHash ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.infoText }, "Signed Tx Hash: ", signedTxHash) : null, /* @__PURE__ */ import_react9.default.createElement(
+    ), /* @__PURE__ */ import_react10.default.createElement(TouchableOpacity, { style: styles8.btnSecondary, onPress: handleScanSignedQr }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, tr(lang, "X\xE1c th\u1EF1c M\xE3 QR 2", "Verify QR 2")))), signedTxHash ? /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.infoText }, "Signed Tx Hash: ", signedTxHash) : null, /* @__PURE__ */ import_react10.default.createElement(
       TouchableOpacity,
       {
         style: [styles8.btnSend, (!signedTxHex || isSubmitting) && styles8.btnDisabled],
         onPress: handleBroadcastSignedTx,
         disabled: !signedTxHex || isSubmitting
       },
-      /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.btnText }, isSubmitting ? "\u0110ang ph\xE1t s\xF3ng..." : "Ph\xE1t S\xF3ng Giao D\u1ECBch Staking")
-    ), submitStatus ? /* @__PURE__ */ import_react9.default.createElement(Text, { style: styles8.statusText }, submitStatus) : null));
+      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.btnText }, isSubmitting ? tr(lang, "\u0110ang ph\xE1t s\xF3ng...", "Broadcasting...") : tr(lang, "Ph\xE1t S\xF3ng Giao D\u1ECBch Staking", "Broadcast Staking Transaction"))
+    ), submitStatus ? /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles8.statusText }, localizeNotice(lang, submitStatus)) : null));
   };
   function certificatesCountText(rawTxHex) {
     try {
@@ -32577,30 +33283,31 @@ zoo`.split("\n");
     network: controlledNetwork,
     onChangeNetwork
   }) => {
-    const [internalNetwork, setInternalNetwork] = (0, import_react10.useState)(initialNetwork);
+    const [internalNetwork, setInternalNetwork] = (0, import_react11.useState)(initialNetwork);
     const network = controlledNetwork ?? internalNetwork;
-    const [hotTab, setHotTab] = (0, import_react10.useState)("TRANSFER");
-    const [showNodeSettings, setShowNodeSettings] = (0, import_react10.useState)(false);
-    const [customNodeUrl, setCustomNodeUrl] = (0, import_react10.useState)("");
-    const [customApiKey, setCustomApiKey] = (0, import_react10.useState)("");
-    const [watchAddress, setWatchAddress] = (0, import_react10.useState)("");
-    const [stakeAddress, setStakeAddress] = (0, import_react10.useState)("");
-    const [accountXpub, setAccountXpub] = (0, import_react10.useState)("");
-    const [utxos, setUtxos] = (0, import_react10.useState)([]);
-    const [protocolParams, setProtocolParams] = (0, import_react10.useState)(
+    const [lang, setLang] = useWalletLanguage();
+    const [hotTab, setHotTab] = (0, import_react11.useState)("TRANSFER");
+    const [showNodeSettings, setShowNodeSettings] = (0, import_react11.useState)(false);
+    const [customNodeUrl, setCustomNodeUrl] = (0, import_react11.useState)("");
+    const [customApiKey, setCustomApiKey] = (0, import_react11.useState)("");
+    const [watchAddress, setWatchAddress] = (0, import_react11.useState)("");
+    const [stakeAddress, setStakeAddress] = (0, import_react11.useState)("");
+    const [accountXpub, setAccountXpub] = (0, import_react11.useState)("");
+    const [utxos, setUtxos] = (0, import_react11.useState)([]);
+    const [protocolParams, setProtocolParams] = (0, import_react11.useState)(
       void 0
     );
-    const [stakingInfo, setStakingInfo] = (0, import_react10.useState)(
+    const [stakingInfo, setStakingInfo] = (0, import_react11.useState)(
       void 0
     );
-    const [isSyncing, setIsSyncing] = (0, import_react10.useState)(false);
-    const [scannerState, setScannerState] = (0, import_react10.useState)({
+    const [isSyncing, setIsSyncing] = (0, import_react11.useState)(false);
+    const [scannerState, setScannerState] = (0, import_react11.useState)({
       visible: false,
       title: "V\xED N\xF3ng: Qu\xE9t M\xE3 QR 2 (Signed Tx)",
       onScanned: () => {
       }
     });
-    const nodeConfig = (0, import_react10.useMemo)(
+    const nodeConfig = (0, import_react11.useMemo)(
       () => ({
         network,
         baseUrl: customNodeUrl.trim() || void 0,
@@ -32608,7 +33315,7 @@ zoo`.split("\n");
       }),
       [network, customNodeUrl, customApiKey]
     );
-    const xpubPool = (0, import_react10.useMemo)(() => {
+    const xpubPool = (0, import_react11.useMemo)(() => {
       if (!accountXpub.trim()) return null;
       try {
         return deriveAccountAddressPoolPure(accountXpub, network, 20);
@@ -32616,7 +33323,7 @@ zoo`.split("\n");
         return null;
       }
     }, [accountXpub, network]);
-    const handleChangeAccountXpub = (0, import_react10.useCallback)(
+    const handleChangeAccountXpub = (0, import_react11.useCallback)(
       (nextXpub) => {
         setAccountXpub(nextXpub);
         if (!nextXpub.trim()) return;
@@ -32631,7 +33338,7 @@ zoo`.split("\n");
       },
       [network]
     );
-    const handleChangeNetwork = (0, import_react10.useCallback)(
+    const handleChangeNetwork = (0, import_react11.useCallback)(
       (nextNetwork) => {
         if (nextNetwork === network) return;
         if (onChangeNetwork) {
@@ -32653,7 +33360,7 @@ zoo`.split("\n");
       },
       [network, onChangeNetwork, accountXpub]
     );
-    const openScanner = (0, import_react10.useCallback)(
+    const openScanner = (0, import_react11.useCallback)(
       (title, onScanned, expectedKind) => {
         setScannerState({
           visible: true,
@@ -32664,11 +33371,11 @@ zoo`.split("\n");
       },
       []
     );
-    const closeScanner = (0, import_react10.useCallback)(() => {
+    const closeScanner = (0, import_react11.useCallback)(() => {
       setScannerState((prev) => ({ ...prev, visible: false }));
     }, []);
-    const renderQrBox = (0, import_react10.useCallback)(
-      (qrJson, label) => /* @__PURE__ */ import_react10.default.createElement(
+    const renderQrBox = (0, import_react11.useCallback)(
+      (qrJson, label) => /* @__PURE__ */ import_react11.default.createElement(
         QRDisplay,
         {
           value: qrJson,
@@ -32679,7 +33386,7 @@ zoo`.split("\n");
       ),
       [renderQrMatrix]
     );
-    const handleSyncHotNodeData = (0, import_react10.useCallback)(async () => {
+    const handleSyncHotNodeData = (0, import_react11.useCallback)(async () => {
       try {
         setIsSyncing(true);
         const targetAddresses = xpubPool ? Array.from(new Set([watchAddress.trim(), ...xpubPool.addresses].filter(Boolean))) : watchAddress.trim() ? [watchAddress.trim()] : [];
@@ -32696,19 +33403,19 @@ zoo`.split("\n");
           setStakingInfo(account);
         }
         Alert.alert(
-          "\u0110\u1ED3ng b\u1ED9 th\xE0nh c\xF4ng",
-          `Params: OK${targetAddresses.length > 0 ? ` \u2022 UTXO: ${fetchedUtxos.length} (${targetAddresses.length} \u0111\u1ECBa ch\u1EC9)` : ""}${stakeAddress.trim() ? " \u2022 Staking: OK" : ""}`
+          tr(lang, "\u0110\u1ED3ng b\u1ED9 th\xE0nh c\xF4ng", "Sync Completed"),
+          `Params: OK${targetAddresses.length > 0 ? ` \u2022 UTXO: ${fetchedUtxos.length} (${targetAddresses.length} ${tr(lang, "\u0111\u1ECBa ch\u1EC9", "addresses")})` : ""}${stakeAddress.trim() ? " \u2022 Staking: OK" : ""}`
         );
       } catch (err) {
         Alert.alert(
-          "L\u1ED7i \u0111\u1ED3ng b\u1ED9 node",
-          err instanceof Error ? err.message : "Kh\xF4ng th\u1EC3 truy v\u1EA5n d\u1EEF li\u1EC7u m\u1EA1ng Cardano."
+          tr(lang, "L\u1ED7i \u0111\u1ED3ng b\u1ED9 node", "Node Sync Error"),
+          err instanceof Error ? err.message : tr(lang, "Kh\xF4ng th\u1EC3 truy v\u1EA5n d\u1EEF li\u1EC7u m\u1EA1ng Cardano.", "Unable to query Cardano node.")
         );
       } finally {
         setIsSyncing(false);
       }
-    }, [nodeConfig, watchAddress, stakeAddress, xpubPool]);
-    const handleSubmitSignedTx = (0, import_react10.useCallback)(
+    }, [nodeConfig, watchAddress, stakeAddress, xpubPool, lang]);
+    const handleSubmitSignedTx = (0, import_react11.useCallback)(
       async (signedTxHex, txNetwork) => {
         const submitted = await submitSignedTransaction(
           {
@@ -32719,78 +33426,104 @@ zoo`.split("\n");
         );
         return {
           txHash: submitted.txHash,
-          rawOrSubmittedMessage: `G\u1EEDi l\xFAc ${submitted.submittedAtIso}`
+          rawOrSubmittedMessage: `${tr(lang, "G\u1EEDi l\xFAc", "Submitted at")} ${submitted.submittedAtIso}`
         };
       },
-      [nodeConfig]
+      [nodeConfig, lang]
     );
-    return /* @__PURE__ */ import_react10.default.createElement(SafeAreaView, { style: styles9.safeArea }, !hideHeaderNetworkSwitch && /* @__PURE__ */ import_react10.default.createElement(View, { style: styles9.topBar }, /* @__PURE__ */ import_react10.default.createElement(View, { style: styles9.badge }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.badgeText }, "V\xCD N\xD3NG WATCH-ONLY (ONLINE)")), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles9.row }, /* @__PURE__ */ import_react10.default.createElement(
+    return /* @__PURE__ */ import_react11.default.createElement(SafeAreaView, { style: styles9.safeArea }, !hideHeaderNetworkSwitch && /* @__PURE__ */ import_react11.default.createElement(View, { style: styles9.topBar }, /* @__PURE__ */ import_react11.default.createElement(View, { style: styles9.badge }, /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.badgeText }, tr(lang, "V\xCD N\xD3NG WATCH-ONLY (ONLINE)", "HOT WALLET WATCH-ONLY (ONLINE)"))), /* @__PURE__ */ import_react11.default.createElement(View, { style: styles9.row }, /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: [styles9.netBtn, network === "mainnet" && styles9.netBtnActive],
         onPress: () => handleChangeNetwork("mainnet")
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, "Mainnet")
-    ), /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "Mainnet")
+    ), /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: [styles9.netBtn, network === "testnet" && styles9.netBtnActive],
         onPress: () => handleChangeNetwork("testnet")
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, "Testnet")
-    ))), /* @__PURE__ */ import_react10.default.createElement(View, { style: styles9.subTabBar }, /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "Testnet")
+    ), /* @__PURE__ */ import_react11.default.createElement(
+      TouchableOpacity,
+      {
+        style: [styles9.netBtn, lang === "vi" && styles9.netBtnActive],
+        onPress: () => setLang("vi")
+      },
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "VI")
+    ), /* @__PURE__ */ import_react11.default.createElement(
+      TouchableOpacity,
+      {
+        style: [styles9.netBtn, lang === "en" && styles9.netBtnActive],
+        onPress: () => setLang("en")
+      },
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "EN")
+    ))), /* @__PURE__ */ import_react11.default.createElement(View, { style: styles9.subTabBar }, /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: [styles9.subTabBtn, hotTab === "TRANSFER" && styles9.subTabActive],
         onPress: () => setHotTab("TRANSFER")
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, "Chuy\u1EC3n ADA / Tx")
-    ), /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, tr(lang, "Chuy\u1EC3n ADA / Tx", "Transfer / Tx"))
+    ), /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: [styles9.subTabBtn, hotTab === "STAKING" && styles9.subTabActive],
         onPress: () => setHotTab("STAKING")
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, "Staking & Pool")
-    ), /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "Staking & Pool")
+    ), /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: styles9.nodeBtn,
         onPress: () => setShowNodeSettings((prev) => !prev)
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, "Node")
-    ), /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, "Node")
+    ), /* @__PURE__ */ import_react11.default.createElement(
       TouchableOpacity,
       {
         style: styles9.syncBtn,
         onPress: handleSyncHotNodeData,
         disabled: isSyncing
       },
-      /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.smallBtnText }, isSyncing ? "\u0110ang t\u1EA3i..." : "\u0110\u1ED3ng b\u1ED9 Node")
-    )), showNodeSettings && /* @__PURE__ */ import_react10.default.createElement(View, { style: styles9.nodePanel }, /* @__PURE__ */ import_react10.default.createElement(Text, { style: styles9.nodeHint }, "T\xF9y ch\u1ECDn Node / Koios Gateway ri\xEAng (b\u1EAFt bu\u1ED9c HTTPS, ho\u1EB7c http://localhost cho node c\u1EE5c b\u1ED9):"), /* @__PURE__ */ import_react10.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.smallBtnText }, isSyncing ? tr(lang, "\u0110ang t\u1EA3i...", "Syncing...") : tr(lang, "\u0110\u1ED3ng b\u1ED9 Node", "Sync Node"))
+    )), showNodeSettings && /* @__PURE__ */ import_react11.default.createElement(View, { style: styles9.nodePanel }, /* @__PURE__ */ import_react11.default.createElement(Text, { style: styles9.nodeHint }, tr(
+      lang,
+      "T\xF9y ch\u1ECDn Node / Koios Gateway ri\xEAng (b\u1EAFt bu\u1ED9c HTTPS, ho\u1EB7c http://localhost cho node c\u1EE5c b\u1ED9):",
+      "Optional custom Node / Koios Gateway (HTTPS required, or http://localhost for local node):"
+    )), /* @__PURE__ */ import_react11.default.createElement(
       TextInput,
       {
         style: styles9.nodeInput,
         value: customNodeUrl,
         onChangeText: setCustomNodeUrl,
-        placeholder: "https://api.koios.rest/api/v1 (\u0111\u1EC3 tr\u1ED1ng = m\u1EB7c \u0111\u1ECBnh)",
+        placeholder: tr(
+          lang,
+          "https://api.koios.rest/api/v1 (\u0111\u1EC3 tr\u1ED1ng = m\u1EB7c \u0111\u1ECBnh)",
+          "https://api.koios.rest/api/v1 (empty = default)"
+        ),
         placeholderTextColor: "#64748b",
         autoCapitalize: "none",
         autoCorrect: false
       }
-    ), /* @__PURE__ */ import_react10.default.createElement(
+    ), /* @__PURE__ */ import_react11.default.createElement(
       TextInput,
       {
         style: styles9.nodeInput,
         value: customApiKey,
         onChangeText: setCustomApiKey,
-        placeholder: "Bearer API Key (n\u1EBFu d\xF9ng gateway ri\xEAng)",
+        placeholder: tr(
+          lang,
+          "Bearer API Key (n\u1EBFu d\xF9ng gateway ri\xEAng)",
+          "Bearer API Key (if using private gateway)"
+        ),
         placeholderTextColor: "#64748b",
         secureTextEntry: true,
         autoCapitalize: "none",
         autoCorrect: false
       }
-    )), hotTab === "TRANSFER" ? /* @__PURE__ */ import_react10.default.createElement(
+    )), hotTab === "TRANSFER" ? /* @__PURE__ */ import_react11.default.createElement(
       HotWalletScreen,
       {
         network,
@@ -32806,22 +33539,22 @@ zoo`.split("\n");
         utxos,
         protocolParams,
         onScanXpubQr: (onScanned) => openScanner(
-          "V\xED N\xF3ng: Qu\xE9t QR Account xPub t\u1EEB V\xED L\u1EA1nh",
+          tr(lang, "V\xED N\xF3ng: Qu\xE9t QR Account xPub t\u1EEB V\xED L\u1EA1nh", "Hot Wallet: Scan Account xPub QR from Cold Wallet"),
           onScanned,
           "CARDANO_XPUB_ACCOUNT"
         ),
         onOpenQrScanner: (onScanned) => openScanner(
-          "V\xED N\xF3ng: Qu\xE9t M\xE3 QR 2 (Signed Tx)",
+          tr(lang, "V\xED N\xF3ng: Qu\xE9t M\xE3 QR 2 (Signed Tx)", "Hot Wallet: Scan QR 2 (Signed Tx)"),
           onScanned,
           "CARDANO_SIGNED_TX"
         ),
         onRenderRawQr: (rawQrJson) => renderQrBox(
           rawQrJson,
-          "M\xE3 QR 1 \u2014 Raw Tx Ch\u1EDD K\xFD (\u0110\u01B0a cho V\xED L\u1EA1nh)"
+          tr(lang, "M\xE3 QR 1 \u2014 Raw Tx Ch\u1EDD K\xFD (\u0110\u01B0a cho V\xED L\u1EA1nh)", "QR 1 \u2014 Unsigned Raw Tx (Show to Cold Wallet)")
         ),
         onSubmitSignedTx: handleSubmitSignedTx
       }
-    ) : /* @__PURE__ */ import_react10.default.createElement(
+    ) : /* @__PURE__ */ import_react11.default.createElement(
       StakingScreen,
       {
         network,
@@ -32837,16 +33570,16 @@ zoo`.split("\n");
         stakingInfo,
         onRenderRawQr: (rawQrJson) => renderQrBox(
           rawQrJson,
-          "M\xE3 QR 1 \u2014 Raw Tx Staking (\u0110\u01B0a cho V\xED L\u1EA1nh)"
+          tr(lang, "M\xE3 QR 1 \u2014 Raw Tx Staking (\u0110\u01B0a cho V\xED L\u1EA1nh)", "QR 1 \u2014 Staking Raw Tx (Show to Cold Wallet)")
         ),
         onOpenQrScanner: (onScanned) => openScanner(
-          "Staking: Qu\xE9t M\xE3 QR 2 (Signed Tx)",
+          tr(lang, "Staking: Qu\xE9t M\xE3 QR 2 (Signed Tx)", "Staking: Scan QR 2 (Signed Tx)"),
           onScanned,
           "CARDANO_SIGNED_TX"
         ),
         onSubmitSignedTx: handleSubmitSignedTx
       }
-    ), /* @__PURE__ */ import_react10.default.createElement(
+    ), /* @__PURE__ */ import_react11.default.createElement(
       QRScanner,
       {
         visible: scannerState.visible,
@@ -32970,9 +33703,26 @@ zoo`.split("\n");
   });
 
   // web-harness/main.tsx
+  function resolveInitialMode() {
+    const g = globalThis;
+    const winMode = String(g.__VI_CARDANO_HARNESS_MODE__ || "").toUpperCase();
+    if (winMode === "HOT" || winMode === "COLD") {
+      return { mode: winMode, standalone: true };
+    }
+    try {
+      const qMode = new URLSearchParams(g.location?.search || "").get("mode")?.toUpperCase();
+      if (qMode === "HOT" || qMode === "COLD" || qMode === "BOTH") {
+        return { mode: qMode, standalone: false };
+      }
+    } catch {
+    }
+    return { mode: "BOTH", standalone: false };
+  }
   var AppHarness = () => {
-    const [activeTab, setActiveTab] = (0, import_react11.useState)("BOTH");
-    const [network, setNetwork] = (0, import_react11.useState)("testnet");
+    const initial = resolveInitialMode();
+    const [activeTab, setActiveTab] = (0, import_react12.useState)(initial.mode);
+    const [network, setNetwork] = (0, import_react12.useState)("testnet");
+    const [lang, setLang] = useWalletLanguage();
     const btnStyle = (active, activeBg = "#0369a1") => ({
       padding: "6px 12px",
       cursor: "pointer",
@@ -32983,7 +33733,17 @@ zoo`.split("\n");
       fontWeight: 600,
       fontSize: 12
     });
-    return /* @__PURE__ */ import_react11.default.createElement("div", { style: { minHeight: "100vh", background: "#020617", color: "#f8fafc", fontFamily: "system-ui, sans-serif" } }, /* @__PURE__ */ import_react11.default.createElement(
+    const linkStyle = {
+      padding: "5px 10px",
+      borderRadius: 6,
+      border: "1px solid #334155",
+      background: "#0f172a",
+      color: "#7dd3fc",
+      fontSize: 11,
+      fontWeight: 600,
+      textDecoration: "none"
+    };
+    return /* @__PURE__ */ import_react12.default.createElement("div", { style: { minHeight: "100vh", background: "#020617", color: "#f8fafc", fontFamily: "system-ui, sans-serif" } }, /* @__PURE__ */ import_react12.default.createElement(
       "div",
       {
         style: {
@@ -32997,9 +33757,25 @@ zoo`.split("\n");
           flexWrap: "wrap"
         }
       },
-      /* @__PURE__ */ import_react11.default.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ import_react11.default.createElement("strong", { style: { marginRight: 4 } }, "Vi_Cardano UI Harness (v0.2.0)"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", onClick: () => setActiveTab("BOTH"), style: btnStyle(activeTab === "BOTH") }, "Xem c\u1EA3 2 v\xED"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", onClick: () => setActiveTab("HOT"), style: btnStyle(activeTab === "HOT", "#b45309") }, "V\xED N\xF3ng (HotApp)"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", onClick: () => setActiveTab("COLD"), style: btnStyle(activeTab === "COLD", "#1d4ed8") }, "V\xED L\u1EA1nh (ColdApp)")),
-      /* @__PURE__ */ import_react11.default.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } }, /* @__PURE__ */ import_react11.default.createElement("span", { style: { fontSize: 12, color: "#94a3b8" } }, "M\u1EA1ng:"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", onClick: () => setNetwork("mainnet"), style: btnStyle(network === "mainnet", "#0f766e") }, "Mainnet"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", onClick: () => setNetwork("testnet"), style: btnStyle(network === "testnet", "#0f766e") }, "Testnet (Preprod)"))
-    ), /* @__PURE__ */ import_react11.default.createElement(
+      /* @__PURE__ */ import_react12.default.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ import_react12.default.createElement("strong", { style: { marginRight: 4 } }, initial.standalone ? activeTab === "COLD" ? tr(lang, "Vi_Cardano \u2014 V\xED L\u1EA1nh \u0110\u1ED9c L\u1EADp (M\xF4 ph\u1ECFng)", "Vi_Cardano \u2014 Cold Wallet Standalone (Simulator)") : tr(lang, "Vi_Cardano \u2014 V\xED N\xF3ng Watch-Only (M\xF4 ph\u1ECFng)", "Vi_Cardano \u2014 Hot Watch-Only Standalone (Simulator)") : "Vi_Cardano UI Harness (v0.4.0)"), !initial.standalone ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => setActiveTab("BOTH"), style: btnStyle(activeTab === "BOTH") }, tr(lang, "Xem c\u1EA3 2 v\xED", "Dual View")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => setActiveTab("HOT"), style: btnStyle(activeTab === "HOT", "#b45309") }, tr(lang, "V\xED N\xF3ng (HotApp)", "Hot Wallet (HotApp)")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => setActiveTab("COLD"), style: btnStyle(activeTab === "COLD", "#1d4ed8") }, tr(lang, "V\xED L\u1EA1nh (ColdApp)", "Cold Wallet (ColdApp)")), /* @__PURE__ */ import_react12.default.createElement("a", { href: "./hot.html", style: linkStyle }, tr(lang, "Trang Hot ri\xEAng \u2197", "Separate Hot \u2197")), /* @__PURE__ */ import_react12.default.createElement("a", { href: "./cold.html", style: linkStyle }, tr(lang, "Trang Cold ri\xEAng \u2197", "Separate Cold \u2197"))) : /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("a", { href: activeTab === "COLD" ? "./hot.html" : "./cold.html", style: linkStyle }, activeTab === "COLD" ? tr(lang, "M\u1EDF trang V\xED N\xF3ng ri\xEAng \u2197", "Open Hot Wallet Page \u2197") : tr(lang, "M\u1EDF trang V\xED L\u1EA1nh ri\xEAng \u2197", "Open Cold Wallet Page \u2197")), /* @__PURE__ */ import_react12.default.createElement("a", { href: "./index.html", style: linkStyle }, tr(lang, "M\u1EDF m\xE0n h\xECnh g\u1ED9p 2 v\xED", "Open Dual Harness")))),
+      /* @__PURE__ */ import_react12.default.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ import_react12.default.createElement("span", { style: { fontSize: 12, color: "#94a3b8" } }, tr(lang, "M\u1EA1ng:", "Network:")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => setNetwork("mainnet"), style: btnStyle(network === "mainnet", "#0f766e") }, "Mainnet"), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => setNetwork("testnet"), style: btnStyle(network === "testnet", "#0f766e") }, "Testnet (Preprod)"), /* @__PURE__ */ import_react12.default.createElement("span", { style: { fontSize: 12, color: "#94a3b8", marginLeft: 4 } }, "|"), /* @__PURE__ */ import_react12.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => setLang("vi"),
+          style: btnStyle(lang === "vi", "#4338ca")
+        },
+        "VI"
+      ), /* @__PURE__ */ import_react12.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => setLang("en"),
+          style: btnStyle(lang === "en", "#4338ca")
+        },
+        "EN"
+      ))
+    ), /* @__PURE__ */ import_react12.default.createElement(
       "div",
       {
         style: {
@@ -33010,26 +33786,31 @@ zoo`.split("\n");
           borderBottom: "1px solid #92400e"
         }
       },
-      "L\u01B0u \xFD: Web Harness d\xF9ng stub gi\u1EA3 l\u1EADp cho CSL & NetInfo \u0111\u1EC3 xem giao di\u1EC7n v\xE0 ki\u1EC3m th\u1EED UI \u2014 tuy\u1EC7t \u0111\u1ED1i kh\xF4ng nh\u1EADp seed phrase th\u1EADt l\xEAn tr\xECnh duy\u1EC7t."
-    ), /* @__PURE__ */ import_react11.default.createElement(
+      tr(
+        lang,
+        "L\u01B0u \xFD: Web Harness d\xF9ng stub gi\u1EA3 l\u1EADp cho CSL & NetInfo \u0111\u1EC3 xem giao di\u1EC7n v\xE0 ki\u1EC3m th\u1EED UI \u2014 tuy\u1EC7t \u0111\u1ED1i kh\xF4ng nh\u1EADp seed phrase th\u1EADt l\xEAn tr\xECnh duy\u1EC7t.",
+        "Notice: Web Harness uses browser stubs for CSL & NetInfo for UI inspection/testing only \u2014 NEVER enter a real mainnet seed phrase in a browser."
+      )
+    ), /* @__PURE__ */ import_react12.default.createElement(
       "div",
       {
         style: {
           display: "grid",
-          gridTemplateColumns: activeTab === "BOTH" ? "repeat(auto-fit, minmax(420px, 1fr))" : "1fr",
+          gridTemplateColumns: activeTab === "BOTH" ? "repeat(auto-fit, minmax(420px, 1fr))" : "minmax(320px, 680px)",
+          justifyContent: activeTab === "BOTH" ? "stretch" : "center",
           gap: 12,
           padding: 12,
           alignItems: "start"
         }
       },
-      (activeTab === "BOTH" || activeTab === "HOT") && /* @__PURE__ */ import_react11.default.createElement("div", { style: { border: "1px solid #334155", borderRadius: 12, overflow: "hidden" } }, /* @__PURE__ */ import_react11.default.createElement(HotApp, { network, onChangeNetwork: setNetwork })),
-      (activeTab === "BOTH" || activeTab === "COLD") && /* @__PURE__ */ import_react11.default.createElement("div", { style: { border: "1px solid #334155", borderRadius: 12, overflow: "hidden" } }, /* @__PURE__ */ import_react11.default.createElement(ColdApp, { network, onChangeNetwork: setNetwork }))
+      (activeTab === "BOTH" || activeTab === "HOT") && /* @__PURE__ */ import_react12.default.createElement("div", { style: { border: "1px solid #334155", borderRadius: 12, overflow: "hidden" } }, /* @__PURE__ */ import_react12.default.createElement(HotApp, { network, onChangeNetwork: setNetwork })),
+      (activeTab === "BOTH" || activeTab === "COLD") && /* @__PURE__ */ import_react12.default.createElement("div", { style: { border: "1px solid #334155", borderRadius: 12, overflow: "hidden" } }, /* @__PURE__ */ import_react12.default.createElement(ColdApp, { network, onChangeNetwork: setNetwork }))
     ));
   };
   var rootEl = document.getElementById("root");
   if (rootEl) {
     rootEl.dataset.mounted = "1";
-    (0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ import_react11.default.createElement(AppHarness, null));
+    (0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ import_react12.default.createElement(AppHarness, null));
   }
 })();
 /*! Bundled license information:

@@ -41,6 +41,7 @@ import {
   submitSignedTransaction,
 } from '../services/cardanoNode';
 import { HotWalletSubmitResult } from './HotWalletScreen';
+import { localizeNotice, tr, useWalletLanguage } from '../i18n/walletI18n';
 
 export type StakingActionMode =
   | 'REGISTER'
@@ -131,6 +132,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
   onOpenQrScanner,
   onSubmitSignedTx,
 }) => {
+  const [lang] = useWalletLanguage();
   const effectiveNodeConfig = useMemo<CardanoNodeConfig>(
     () => ({
       network,
@@ -251,37 +253,53 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
   const stakingStateWarning = useMemo(() => {
     if (!activeStakingInfo) return '';
     if (actionMode === 'REGISTER' && activeStakingInfo.isRegistered === true) {
-      return 'Lưu ý: Node báo stake key này đã đăng ký; dựng thêm chứng chỉ REGISTER có thể bị từ chối.';
+      return tr(
+        lang,
+        'Lưu ý: Node báo stake key này đã đăng ký; dựng thêm chứng chỉ REGISTER có thể bị từ chối.',
+        'Notice: Node reports this stake key is already registered; another REGISTER cert may be rejected.'
+      );
     }
     if (actionMode === 'DEREGISTER') {
       if (activeStakingInfo.isRegistered === false) {
-        return 'Lưu ý: Node báo stake key này hiện chưa đăng ký; giao dịch hủy đăng ký có thể bị từ chối.';
+        return tr(
+          lang,
+          'Lưu ý: Node báo stake key này hiện chưa đăng ký; giao dịch hủy đăng ký có thể bị từ chối.',
+          'Notice: Node reports this stake key is not registered; deregistration may fail.'
+        );
       }
       const rewardStr = activeStakingInfo.availableRewardsLovelace ?? '0';
       if (/^\d+$/.test(rewardStr) && BigInt(rewardStr) > 0n) {
-        return `Cảnh báo: Stake address đang có ${lovelaceToAdaDisplay(
-          rewardStr
-        )} ADA reward chưa rút. Nên rút reward (WITHDRAW) trước khi hủy đăng ký key để tránh bỏ sót phần thưởng.`;
+        return tr(
+          lang,
+          `Cảnh báo: Stake address đang có ${lovelaceToAdaDisplay(rewardStr)} ADA reward chưa rút. Nên rút reward (WITHDRAW) trước khi hủy đăng ký key để tránh bỏ sót phần thưởng.`,
+          `Warning: Stake address still has ${lovelaceToAdaDisplay(rewardStr)} ADA unclaimed rewards. Withdraw rewards first before deregistering.`
+        );
       }
     }
     if (actionMode === 'WITHDRAW') {
       const rewardStr = activeStakingInfo.availableRewardsLovelace ?? '0';
       if (!/^\d+$/.test(rewardStr) || BigInt(rewardStr) <= 0n) {
-        return 'Lưu ý: Node báo số dư reward khả dụng hiện bằng 0 ADA.';
+        return tr(
+          lang,
+          'Lưu ý: Node báo số dư reward khả dụng hiện bằng 0 ADA.',
+          'Notice: Node reports 0 ADA available staking rewards.'
+        );
       }
     }
     return '';
-  }, [activeStakingInfo, actionMode]);
+  }, [activeStakingInfo, actionMode, lang]);
 
   const handleSyncStakingFromNode = async () => {
     try {
       const baseCheck = validateCardanoAddress(baseAddress, network);
       if (!baseCheck.valid) {
-        throw new Error(`Base Address không hợp lệ: ${baseCheck.reason}`);
+        throw new Error(`${tr(lang, 'Base Address không hợp lệ:', 'Invalid Base Address:')} ${baseCheck.reason}`);
       }
 
       setIsSyncing(true);
-      setSyncStatus('Đang đồng bộ UTXO, tham số giao thức và trạng thái staking...');
+      setSyncStatus(
+        tr(lang, 'Đang đồng bộ UTXO, tham số giao thức và trạng thái staking...', 'Syncing UTXOs, protocol parameters, and staking status...')
+      );
 
       const [fetchedUtxos, fetchedParams, currentSlot, fetchedStaking] =
         await Promise.all([
@@ -496,41 +514,52 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Staking & Ủy Thác Pool (Ví Nóng)</Text>
+      <Text style={styles.title}>
+        {tr(lang, 'Staking & Ủy Thác Pool (Ví Nóng)', 'Staking & Pool Delegation (Hot Wallet)')}
+      </Text>
       <Text style={styles.subtitle}>
-        Mạng: {network.toUpperCase()} • Tạo Raw Tx staking qua QR cho Ví Lạnh ký
+        {tr(lang, 'Mạng:', 'Network:')} {network.toUpperCase()} •{' '}
+        {tr(lang, 'Tạo Raw Tx staking qua QR cho Ví Lạnh ký', 'Build staking Raw Tx via QR for Cold Wallet')}
       </Text>
 
       {/* Khối 1: Thông tin địa chỉ & trạng thái Staking */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>1. Thông Tin Ví & Trạng Thái Staking</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '1. Thông Tin Ví & Trạng Thái Staking', '1. Wallet & Staking Status')}
+        </Text>
 
-        <Text style={styles.label}>Base Address (nhận tiền thừa / change)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Base Address (nhận tiền thừa / change)', 'Base Address (receives change)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={baseAddress}
           onChangeText={updateBaseAddress}
-          placeholder="addr1... hoặc addr_test1..."
+          placeholder={tr(lang, 'addr1... hoặc addr_test1...', 'addr1... or addr_test1...')}
           placeholderTextColor="#777"
           autoCapitalize="none"
         />
 
-        <Text style={styles.label}>Stake / Reward Address (dùng khi rút thưởng)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Stake / Reward Address (dùng khi rút thưởng)', 'Stake / Reward Address (for rewards)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={stakeAddress}
           onChangeText={updateStakeAddress}
-          placeholder="stake1... hoặc stake_test1..."
+          placeholder={tr(lang, 'stake1... hoặc stake_test1...', 'stake1... or stake_test1...')}
           placeholderTextColor="#777"
           autoCapitalize="none"
         />
 
-        <Text style={styles.label}>Stake Key Hash (Hex 56 ký tự)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Stake Key Hash (Hex 56 ký tự)', 'Stake Key Hash (56 hex chars)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={stakeKeyHashHex}
           onChangeText={handleStakeKeyHashChange}
-          placeholder="28-byte hex (56 ký tự)"
+          placeholder={tr(lang, '28-byte hex (56 ký tự)', '28-byte hex (56 chars)')}
           placeholderTextColor="#777"
           autoCapitalize="none"
         />
@@ -543,36 +572,41 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
           {isSyncing ? (
             <ActivityIndicator color="#ffffff" size="small" />
           ) : (
-            <Text style={styles.btnText}>Đồng bộ UTXO & Trạng thái Staking từ Node</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Đồng bộ UTXO & Trạng thái Staking từ Node', 'Sync UTXOs & Staking Status from Node')}
+            </Text>
           )}
         </TouchableOpacity>
 
-        {syncStatus ? <Text style={styles.statusText}>{syncStatus}</Text> : null}
+        {syncStatus ? <Text style={styles.statusText}>{localizeNotice(lang, syncStatus)}</Text> : null}
 
         <View style={styles.infoBox}>
           <Text style={styles.infoText}>
-            UTXO khả dụng: {activeUtxoList.length} UTXO
+            {tr(lang, 'UTXO khả dụng:', 'Available UTXOs:')} {activeUtxoList.length} UTXO
           </Text>
           <Text style={styles.infoText}>
-            Trạng thái đăng ký key:{' '}
+            {tr(lang, 'Trạng thái đăng ký key:', 'Stake key status:')}{' '}
             {activeStakingInfo?.isRegistered === undefined
-              ? 'Chưa đồng bộ node'
+              ? tr(lang, 'Chưa đồng bộ node', 'Not synced')
               : activeStakingInfo.isRegistered
-              ? 'Đã đăng ký'
-              : 'Chưa đăng ký'}
+              ? tr(lang, 'Đã đăng ký', 'Registered')
+              : tr(lang, 'Chưa đăng ký', 'Not registered')}
           </Text>
           <Text style={styles.infoText}>
-            Pool hiện tại: {activeStakingInfo?.delegatedPoolId || 'Chưa ủy thác'}
+            {tr(lang, 'Pool hiện tại:', 'Current Pool:')}{' '}
+            {activeStakingInfo?.delegatedPoolId || tr(lang, 'Chưa ủy thác', 'Not delegated')}
           </Text>
           <Text style={styles.infoText}>
-            Reward khả dụng: {lovelaceToAdaDisplay(activeStakingInfo?.availableRewardsLovelace)}{' '}
-            ADA
+            {tr(lang, 'Reward khả dụng:', 'Available Rewards:')}{' '}
+            {lovelaceToAdaDisplay(activeStakingInfo?.availableRewardsLovelace)} ADA
           </Text>
         </View>
 
         {activeUtxoList.length === 0 && (
           <>
-            <Text style={styles.label}>UTXO JSON tạm (khi chưa đồng bộ hoặc test offline)</Text>
+            <Text style={styles.label}>
+              {tr(lang, 'UTXO JSON tạm (khi chưa đồng bộ hoặc test offline)', 'Manual UTXO JSON (before sync or offline testing)')}
+            </Text>
             <TextInput
               style={[styles.input, styles.multilineInput]}
               value={manualUtxoJson}
@@ -592,38 +626,40 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
 
       {/* Khối 2: Chọn thao tác Staking & Xuất Mã QR 1 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>2. Dựng Giao Dịch Staking & Xuất Mã QR 1</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '2. Dựng Giao Dịch Staking & Xuất Mã QR 1', '2. Build Staking Raw Tx & Export QR 1')}
+        </Text>
 
         <View style={styles.row}>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'REGISTER' && styles.btnModeActive]}
             onPress={() => handleActionModeChange('REGISTER')}
           >
-            <Text style={styles.btnText}>Đăng ký Key</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Đăng ký Key', 'Register Key')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'DELEGATE' && styles.btnModeActive]}
             onPress={() => handleActionModeChange('DELEGATE')}
           >
-            <Text style={styles.btnText}>Ủy thác Pool</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Ủy thác Pool', 'Delegate Pool')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'VOTE_DELEGATE' && styles.btnModeActive]}
             onPress={() => handleActionModeChange('VOTE_DELEGATE')}
           >
-            <Text style={styles.btnText}>Ủy quyền DRep</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Ủy quyền DRep', 'Vote DRep')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'WITHDRAW' && styles.btnModeActive]}
             onPress={() => handleActionModeChange('WITHDRAW')}
           >
-            <Text style={styles.btnText}>Rút Reward</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Rút Reward', 'Withdraw')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.btnMode, actionMode === 'DEREGISTER' && styles.btnModeActive]}
             onPress={() => handleActionModeChange('DEREGISTER')}
           >
-            <Text style={styles.btnText}>Hủy đăng ký Key</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Hủy đăng ký Key', 'Deregister Key')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -634,7 +670,11 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         {actionMode === 'VOTE_DELEGATE' && (
           <>
             <Text style={styles.label}>
-              Ủy quyền biểu quyết Conway (bắt buộc để rút thưởng Staking trên Conway):
+              {tr(
+                lang,
+                'Ủy quyền biểu quyết Conway (bắt buộc để rút thưởng Staking trên Conway):',
+                'Conway Governance Vote Delegation (required to withdraw rewards in Conway):'
+              )}
             </Text>
             <View style={styles.row}>
               <TouchableOpacity
@@ -647,7 +687,9 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
                   if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
                 }}
               >
-                <Text style={styles.btnText}>Abstain (Khuyên dùng)</Text>
+                <Text style={styles.btnText}>
+                  {tr(lang, 'Abstain (Khuyên dùng)', 'Abstain (Recommended)')}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
@@ -669,17 +711,21 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
                 setDrepTargetInput(val);
                 if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
               }}
-              placeholder="ABSTAIN, NO_CONFIDENCE, drep1... hoặc hex 56 ký tự"
+              placeholder={tr(
+                lang,
+                'ABSTAIN, NO_CONFIDENCE, drep1... hoặc hex 56 ký tự',
+                'ABSTAIN, NO_CONFIDENCE, drep1... or 56-hex DRep ID'
+              )}
               placeholderTextColor="#777"
               autoCapitalize="none"
             />
             {drepPreview && (
               <Text style={styles.infoText}>
                 {drepPreview.valid
-                  ? `Hợp lệ: ${drepPreview.drepTargetType}${
+                  ? `${tr(lang, 'Hợp lệ:', 'Valid:')} ${drepPreview.drepTargetType}${
                       drepPreview.drepBech32 ? ` (${drepPreview.drepBech32})` : ''
                     }`
-                  : `Cảnh báo DRep: ${drepPreview.reason}`}
+                  : `${tr(lang, 'Cảnh báo DRep:', 'DRep Warning:')} ${drepPreview.reason}`}
               </Text>
             )}
           </>
@@ -687,7 +733,9 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
 
         {actionMode === 'DELEGATE' && (
           <>
-            <Text style={styles.label}>Pool ID (pool1... hoặc hex 56 ký tự)</Text>
+            <Text style={styles.label}>
+              {tr(lang, 'Pool ID (pool1... hoặc hex 56 ký tự)', 'Pool ID (pool1... or 56 hex chars)')}
+            </Text>
             <TextInput
               style={styles.input}
               value={poolIdInput}
@@ -699,8 +747,8 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
             {poolPreview && (
               <Text style={styles.infoText}>
                 {poolPreview.valid
-                  ? `Pool hợp lệ: ${poolPreview.bech32PoolId}`
-                  : `Cảnh báo Pool: ${poolPreview.reason}`}
+                  ? `${tr(lang, 'Pool hợp lệ:', 'Valid Pool:')} ${poolPreview.bech32PoolId}`
+                  : `${tr(lang, 'Cảnh báo Pool:', 'Pool Warning:')} ${poolPreview.reason}`}
               </Text>
             )}
           </>
@@ -708,13 +756,15 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
 
         {actionMode === 'WITHDRAW' && (
           <>
-            <Text style={styles.label}>Số ADA reward muốn rút</Text>
+            <Text style={styles.label}>
+              {tr(lang, 'Số ADA reward muốn rút', 'Reward ADA Amount to Withdraw')}
+            </Text>
             <TextInput
               style={styles.input}
               value={withdrawAdaInput}
               onChangeText={handleWithdrawAdaChange}
               keyboardType="decimal-pad"
-              placeholder="Ví dụ: 12.5"
+              placeholder={tr(lang, 'Ví dụ: 12.5', 'e.g. 12.5')}
               placeholderTextColor="#777"
             />
           </>
@@ -723,10 +773,18 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         {actionMode === 'DEREGISTER' && (
           <View style={styles.infoBox}>
             <Text style={styles.infoText}>
-              • Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví
+              {tr(
+                lang,
+                '• Hủy đăng ký Stake Key: hoàn trả ~2 ADA tiền cọc về ví',
+                '• Stake Key Deregistration: refunds ~2 ADA key deposit to wallet'
+              )}
             </Text>
             <Text style={styles.infoText}>
-              • Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.
+              {tr(
+                lang,
+                '• Lưu ý: Nếu stake address còn reward tích lũy chưa rút, hãy rút reward trước khi hủy đăng ký stake key để tránh bỏ sót phần thưởng.',
+                '• Note: If rewards remain unwithdrawn, withdraw them before deregistering your stake key.'
+              )}
             </Text>
           </View>
         )}
@@ -742,7 +800,9 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
         />
 
         <TouchableOpacity style={styles.btnPrimary} onPress={handleBuildStakingRawTx}>
-          <Text style={styles.btnText}>Tạo Raw Tx Staking & Xuất Mã QR 1</Text>
+          <Text style={styles.btnText}>
+            {tr(lang, 'Tạo Raw Tx Staking & Xuất Mã QR 1', 'Build Staking Raw Tx & Show QR 1')}
+          </Text>
         </TouchableOpacity>
 
         {rawTxPayload && (
@@ -751,7 +811,7 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
               Tx Body Hash: {rawTxPayload.txBodyHashHex}
             </Text>
             <Text style={styles.infoText}>
-              Phí giao dịch: {lovelaceToAdaDisplay(rawTxPayload.feeLovelace)} ADA • Certs:{' '}
+              {tr(lang, 'Phí giao dịch:', 'Transaction Fee:')} {lovelaceToAdaDisplay(rawTxPayload.feeLovelace)} ADA • Certs:{' '}
               {certificatesCountText(rawTxPayload.rawTxHex)}
             </Text>
             {onRenderRawQr ? (
@@ -767,11 +827,15 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
 
       {/* Khối 3: Quét Mã QR 2 (Signed Tx Staking) & Phát sóng */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>3. Quét Mã QR 2 (Signed Tx) & Phát Sóng</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '3. Quét Mã QR 2 (Signed Tx) & Phát Sóng', '3. Scan QR 2 (Signed Tx) & Broadcast')}
+        </Text>
 
         {onOpenQrScanner ? (
           <TouchableOpacity style={styles.btnSecondary} onPress={handleScanSignedQr}>
-            <Text style={styles.btnText}>Mở Camera Quét Mã QR 2 từ Ví Lạnh</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Mở Camera Quét Mã QR 2 từ Ví Lạnh', 'Open Camera to Scan QR 2 from Cold Wallet')}
+            </Text>
           </TouchableOpacity>
         ) : (
           <>
@@ -780,11 +844,15 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
               value={signedQrInput}
               onChangeText={setSignedQrInput}
               multiline
-              placeholder="Dán JSON CARDANO_SIGNED_TX hoặc signedTxHex đã ký từ Ví Lạnh..."
+              placeholder={tr(
+                lang,
+                'Dán JSON CARDANO_SIGNED_TX hoặc signedTxHex đã ký từ Ví Lạnh...',
+                'Paste CARDANO_SIGNED_TX JSON or signedTxHex from Cold Wallet...'
+              )}
               placeholderTextColor="#777"
             />
             <TouchableOpacity style={styles.btnSecondary} onPress={handleScanSignedQr}>
-              <Text style={styles.btnText}>Xác thực Mã QR 2</Text>
+              <Text style={styles.btnText}>{tr(lang, 'Xác thực Mã QR 2', 'Verify QR 2')}</Text>
             </TouchableOpacity>
           </>
         )}
@@ -799,11 +867,13 @@ export const StakingScreen: React.FC<StakingScreenProps> = ({
           disabled={!signedTxHex || isSubmitting}
         >
           <Text style={styles.btnText}>
-            {isSubmitting ? 'Đang phát sóng...' : 'Phát Sóng Giao Dịch Staking'}
+            {isSubmitting
+              ? tr(lang, 'Đang phát sóng...', 'Broadcasting...')
+              : tr(lang, 'Phát Sóng Giao Dịch Staking', 'Broadcast Staking Transaction')}
           </Text>
         </TouchableOpacity>
 
-        {submitStatus ? <Text style={styles.statusText}>{submitStatus}</Text> : null}
+        {submitStatus ? <Text style={styles.statusText}>{localizeNotice(lang, submitStatus)}</Text> : null}
       </View>
     </ScrollView>
   );

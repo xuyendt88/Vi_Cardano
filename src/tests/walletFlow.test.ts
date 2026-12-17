@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as CardanoWasm from '@emurgo/cardano-serialization-lib-nodejs';
 import {
+  assertHealthyEntropy,
   generateSeedPhrase,
+  generateSeedPhraseWithUserEntropy,
   isValidBip39Word,
   isValidSeedPhrase,
   mnemonicToRootKey,
@@ -74,6 +76,21 @@ import {
   verifyProfilePin,
 } from '../../extension/src/profileLock.ts';
 import { encodeQrMatrix } from '../../extension/src/qrMatrix.ts';
+import {
+  getWalletLanguage,
+  localizeNotice,
+  setWalletLanguage,
+  toggleWalletLanguage,
+  tr,
+} from '../i18n/walletI18n.ts';
+import {
+  computeSecondFiWeakNonceHex,
+  verifyVkeyWitnessIntegrity,
+} from '../security/ed25519NonceGuard.ts';
+import {
+  computeAddressVisualFingerprint,
+  detectAddressPoisoningLookalike,
+} from '../security/addressVisualGuard.ts';
 
 // Tạo một UTXO hash 32 bytes (64 hex chars) mẫu cho test cục bộ
 const SAMPLE_UTXO_TX_HASH = '11'.repeat(32);
@@ -2422,4 +2439,167 @@ test('Phase 4 Audit Hardening: Ed25519 low-order rejection, URL credentials, der
   });
   assert.equal(xpubMismatchChk.valid, false);
   assert.match(String(xpubMismatchChk.reason), /baseAddress.*mainnet/);
+});
+
+test('Bilingual i18n (VI/EN): language switching and security notice localization', () => {
+  const prevLang = getWalletLanguage();
+  try {
+    setWalletLanguage('vi');
+    assert.equal(getWalletLanguage(), 'vi');
+    assert.equal(tr('vi', 'Ví', 'Wallet'), 'Ví');
+    assert.equal(tr('en', 'Ví', 'Wallet'), 'Wallet');
+    assert.equal(toggleWalletLanguage(), 'en');
+    assert.equal(getWalletLanguage(), 'en');
+    assert.match(
+      localizeNotice('en', 'Origin chưa được cấp quyền CIP-30. Hãy gọi enable() trước.'),
+      /not authorized for CIP-30/
+    );
+    assert.match(
+      localizeNotice(
+        'en',
+        'Chống ký mù: Giao dịch có thao tác mint/burn token — Ví Lạnh không cho phép ký.'
+      ),
+      /Anti-Blind-Signing:.*Cold Wallet blocks signing/
+    );
+  } finally {
+    setWalletLanguage(prevLang);
+  }
+});
+
+test('Anti-SecondFi Guard, KAT BIP32-Ed25519 vector, and 15-word BIP-39 Seed support', async () => {
+  // 1. Hỗ trợ 15 từ BIP-39 (160-bit entropy) bên cạnh 12 và 24 từ
+  const mnemonic15 = generateSeedPhrase(15);
+  assert.equal(mnemonic15.split(' ').length, 15);
+  assert.equal(isValidSeedPhrase(mnemonic15), true);
+  const root15 = mnemonicToRootKey(mnemonic15);
+  const acc15 = deriveAccountKeys(root15, 0, 0);
+  const addrs15 = deriveWalletAddresses(acc15, 'mainnet');
+  assert.match(addrs15.baseAddress, /^addr1/);
+  wipeDerivedKeys(acc15);
+  root15.free();
+
+  // 2. KAT Vector cố định cho CSL BIP32-Ed25519 (chống sai lệch bridge / rơi k_R khi port mobile Bước 2)
+  const katMnemonic =
+    'test walk nut penalty hip pave soap entry language right filter choice';
+  const katHashHex = '11'.repeat(32);
+  const katExpectedVkeyHex =
+    '73fea80d424276ad0978d4fe5310e8bc2d485f5f6bb3bf87612989f112ad5a7d';
+  const katExpectedSigHex =
+    '231218adf317688ae8d7e89c7ec01e14b17b10cbabe67957949e40046725626f9c4890c0f1ba2139f1059611b2edbf57f553eb39abb54567cddaba3077472d0c';
+  const katRoot = mnemonicToRootKey(katMnemonic);
+  const katAcc = deriveAccountKeys(katRoot, 0, 0);
+  try {
+    const txHashObj = CardanoWasm.TransactionHash.from_bytes(
+      Buffer.from(katHashHex, 'hex')
+    );
+    const witness = CardanoWasm.make_vkey_witness(
+      txHashObj,
+      katAcc.paymentSigningKey
+    );
+    const actualVkeyHex = Buffer.from(
+      witness.vkey().public_key().as_bytes()
+    ).toString('hex');
+    const actualSigHex = Buffer.from(witness.signature().to_bytes()).toString('hex');
+    assert.equal(actualVkeyHex, katExpectedVkeyHex);
+    assert.equal(actualSigHex, katExpectedSigHex);
+
+    // Thành phần R của chữ ký chuẩn PHẢI khác R yếu kiểu SecondFi (r = SHA-512(M))
+    const weakRHex = computeSecondFiWeakNonceHex(Buffer.from(katHashHex, 'hex'));
+    assert.equal(
+      weakRHex,
+      '294095c37d35ee52546aee4f0ba4447fe89d123d0949bf609ff3540d1271e456'
+    );
+    assert.notEqual(actualSigHex.slice(0, 64), weakRHex);
+
+    witness.free();
+    txHashObj.free();
+  } finally {
+    wipeDerivedKeys(katAcc);
+    katRoot.free();
+  }
+
+  // 3. Chốt chặn SecondFi weak-nonce, nonce-reuse và chữ ký tự verify sai trong coldSigner/ed25519NonceGuard
+  const msgBytes = Buffer.from(katHashHex, 'hex');
+  const weakRBytes = Buffer.from(computeSecondFiWeakNonceHex(msgBytes), 'hex');
+  const weakSigBytes = new Uint8Array(64);
+  weakSigBytes.set(weakRBytes, 0);
+  weakSigBytes.fill(0x55, 32);
+
+  assert.throws(
+    () =>
+      verifyVkeyWitnessIntegrity({
+        txBodyHashBytes: msgBytes,
+        signatureBytes: weakSigBytes,
+        vkeyPublicKeyHex: katExpectedVkeyHex,
+        verifySignatureFn: () => true,
+      }),
+    /SECONDFI_WEAK_NONCE_DETECTED/
+  );
+
+  // Chặn nonce reuse giữa 2 public key khác nhau
+  const reuseMap = new Map<string, string>();
+  const validSigBytes = Buffer.from(katExpectedSigHex, 'hex');
+  verifyVkeyWitnessIntegrity({
+    txBodyHashBytes: msgBytes,
+    signatureBytes: validSigBytes,
+    vkeyPublicKeyHex: katExpectedVkeyHex,
+    verifySignatureFn: () => true,
+    seenNonceOwnerByR: reuseMap,
+  });
+  assert.throws(
+    () =>
+      verifyVkeyWitnessIntegrity({
+        txBodyHashBytes: msgBytes,
+        signatureBytes: validSigBytes,
+        vkeyPublicKeyHex: 'aa'.repeat(32),
+        verifySignatureFn: () => true,
+        seenNonceOwnerByR: reuseMap,
+      }),
+    /ED25519_NONCE_REUSE_DETECTED/
+  );
+
+  // Chặn chữ ký không khớp verify public key
+  assert.throws(
+    () =>
+      verifyVkeyWitnessIntegrity({
+        txBodyHashBytes: msgBytes,
+        signatureBytes: validSigBytes,
+        vkeyPublicKeyHex: katExpectedVkeyHex,
+        verifySignatureFn: () => false,
+      }),
+    /ED25519_SELF_VERIFY_FAILED/
+  );
+});
+
+test('2026 Hardening: Double-Entropy Seed Mixing & Address Poisoning 2026 Lookalike Guard', () => {
+  // 1. Chặn entropy yếu (toàn 0, toàn FF, thiếu đa dạng)
+  assert.throws(() => assertHealthyEntropy(new Uint8Array(32)), /WEAK_ENTROPY/);
+  assert.throws(() => assertHealthyEntropy(new Uint8Array(32).fill(0xff)), /WEAK_ENTROPY/);
+  assert.throws(() => generateSeedPhraseWithUserEntropy(24, 'aaaaaaaa'), /WEAK_USER_ENTROPY/);
+
+  // 2. Trộn entropy kép OS CSPRNG + user dice/salt cho 12 / 15 / 24 từ
+  const m15 = generateSeedPhraseWithUserEntropy(15, 'dice-631542-kQx9!');
+  const m24 = generateSeedPhraseWithUserEntropy(24, 'dice-631542-kQx9!');
+  assert.equal(m15.split(' ').length, 15);
+  assert.equal(m24.split(' ').length, 24);
+  assert.equal(isValidSeedPhrase(m15), true);
+  assert.equal(isValidSeedPhrase(m24), true);
+
+  // 3. Chống Address Poisoning 2026: 2 địa chỉ trùng 6+ đầu & 6+ cuối nhưng khác giữa -> đổi #TAG4 + bật cảnh báo
+  const realAddr =
+    'addr_test1qrera8l023tmwpu95nc7hke94g0nrerl8fe87phf7s4d82ll05egejj6fdh5yf3f64jhz7wfjv4x2kdcp0rr8qm90wrq9ax6ft';
+  const poisonedAddr =
+    'addr_test1qrera8l023tmwpu95nc7hke94g0nrerl8fe87phf7s4d82ll05egzzzzzzzzzzf64jhz7wfjv4x2kdcp0rr8qm90wrq9ax6ft';
+
+  const fpReal = computeAddressVisualFingerprint(realAddr);
+  const fpPoisoned = computeAddressVisualFingerprint(poisonedAddr);
+  assert.notEqual(fpReal.mid, fpPoisoned.mid);
+  assert.notEqual(fpReal.tag4, fpPoisoned.tag4);
+
+  const exactChk = detectAddressPoisoningLookalike(realAddr, [realAddr]);
+  assert.equal(exactChk.isSuspiciousLookalike, false);
+
+  const lookalikeChk = detectAddressPoisoningLookalike(poisonedAddr, [realAddr]);
+  assert.equal(lookalikeChk.isSuspiciousLookalike, true);
+  assert.equal(lookalikeChk.matchedAddress, realAddr);
 });

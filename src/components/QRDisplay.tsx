@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { splitQrPayloadIntoFrames } from '../security/multiPartQr';
+import { tr, useWalletLanguage } from '../i18n/walletI18n';
 
 export interface QrMatrixRenderProps {
   value: string;
@@ -56,13 +57,15 @@ function extractQrBadge(trimmedValue: string): ParsedQrBadge | null {
 
 export const QRDisplay: React.FC<QRDisplayProps> = ({
   value,
-  label = 'Mã QR Trao Đổi Dữ Liệu',
+  label,
   size = 240,
   renderQrMatrix,
 }) => {
+  const [lang] = useWalletLanguage();
   const [showRawPayload, setShowRawPayload] = useState<boolean>(false);
   const [frameIndex, setFrameIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
+  const resolvedLabel = label ?? tr(lang, 'Mã QR Trao Đổi Dữ Liệu', 'QR Data Exchange Payload');
 
   const trimmed = value.trim();
   const charCount = trimmed.length;
@@ -105,14 +108,16 @@ export const QRDisplay: React.FC<QRDisplayProps> = ({
   if (!trimmed) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={styles.emptyText}>Chưa có dữ liệu để tạo mã QR.</Text>
+        <Text style={styles.emptyText}>
+          {tr(lang, 'Chưa có dữ liệu để tạo mã QR.', 'No payload available to encode QR.')}
+        </Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{resolvedLabel}</Text>
 
       {badge && (
         <View style={styles.badgeRow}>
@@ -136,9 +141,15 @@ export const QRDisplay: React.FC<QRDisplayProps> = ({
                 ? `ANIMATED QR (${safeFrameIndex + 1}/${frames.length})`
                 : 'QR PAYLOAD READY'}
             </Text>
-            <Text style={styles.placeholderMeta}>{activeQrValue.length} ký tự</Text>
+            <Text style={styles.placeholderMeta}>
+              {activeQrValue.length} {tr(lang, 'ký tự', 'chars')}
+            </Text>
             <Text style={styles.placeholderHint}>
-              Gắn component QR thật qua renderQrMatrix để hiển thị ma trận QR
+              {tr(
+                lang,
+                'Gắn component QR thật qua renderQrMatrix để hiển thị ma trận QR',
+                'Attach a native QR renderer via renderQrMatrix to display the QR matrix'
+              )}
             </Text>
           </View>
         )}
@@ -147,7 +158,7 @@ export const QRDisplay: React.FC<QRDisplayProps> = ({
       {isAnimated && (
         <View style={styles.animBar}>
           <Text style={styles.animText}>
-            Animated QR: Khung {safeFrameIndex + 1}/{frames.length}
+            Animated QR: {tr(lang, 'Khung', 'Frame')} {safeFrameIndex + 1}/{frames.length}
           </Text>
           <View style={styles.animBtns}>
             <TouchableOpacity
@@ -156,31 +167,38 @@ export const QRDisplay: React.FC<QRDisplayProps> = ({
                 setFrameIndex((prev) => (prev - 1 + frames.length) % frames.length)
               }
             >
-              <Text style={styles.toggleText}>Trước</Text>
+              <Text style={styles.toggleText}>{tr(lang, 'Trước', 'Prev')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.toggleBtn}
               onPress={() => setIsPaused((p) => !p)}
             >
               <Text style={styles.toggleText}>
-                {isPaused ? 'Chạy tiếp' : 'Tạm dừng'}
+                {isPaused ? tr(lang, 'Chạy tiếp', 'Resume') : tr(lang, 'Tạm dừng', 'Pause')}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.toggleBtn}
               onPress={() => setFrameIndex((prev) => (prev + 1) % frames.length)}
             >
-              <Text style={styles.toggleText}>Sau</Text>
+              <Text style={styles.toggleText}>{tr(lang, 'Sau', 'Next')}</Text>
             </TouchableOpacity>
           </View>
         </View>
       )}
 
-      <Text style={styles.metaText}>Độ dài payload gốc: {charCount} ký tự</Text>
+      <Text style={styles.metaText}>
+        {tr(lang, 'Độ dài payload gốc:', 'Raw payload length:')} {charCount}{' '}
+        {tr(lang, 'ký tự', 'chars')}
+      </Text>
 
       {isTooDense && !isAnimated && (
         <Text style={styles.warnText}>
-          Cảnh báo: Payload dài ({charCount} ký tự), mã QR có thể dày — hãy tăng độ sáng màn hình và đưa camera lại gần.
+          {tr(
+            lang,
+            `Cảnh báo: Payload dài (${charCount} ký tự), mã QR có thể dày — hãy tăng độ sáng màn hình và đưa camera lại gần.`,
+            `Warning: Large payload (${charCount} chars) may produce a dense QR — increase screen brightness and move camera closer.`
+          )}
         </Text>
       )}
 
@@ -189,7 +207,9 @@ export const QRDisplay: React.FC<QRDisplayProps> = ({
         onPress={() => setShowRawPayload((prev) => !prev)}
       >
         <Text style={styles.toggleText}>
-          {showRawPayload ? 'Thu gọn chuỗi payload' : 'Xem toàn bộ chuỗi payload'}
+          {showRawPayload
+            ? tr(lang, 'Thu gọn chuỗi payload', 'Hide raw payload')
+            : tr(lang, 'Xem toàn bộ chuỗi payload', 'Show full raw payload')}
         </Text>
       </TouchableOpacity>
 

@@ -11,6 +11,7 @@ import {
   NetworkGuardSnapshot,
   getNetworkGuardStatus,
 } from '../security/networkGuard';
+import { tr, useWalletLanguage } from '../i18n/walletI18n';
 
 interface LockOverlayProps {
   /**
@@ -33,6 +34,7 @@ export const LockOverlay: React.FC<LockOverlayProps> = ({
   onRecheckResult,
 }) => {
   const [isChecking, setIsChecking] = useState<boolean>(false);
+  const [lang] = useWalletLanguage();
 
   const handleRecheck = async () => {
     try {
@@ -58,21 +60,30 @@ export const LockOverlay: React.FC<LockOverlayProps> = ({
       <View style={styles.container}>
         <View style={styles.alertCard}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>CẢNH BÁO BẢO MẬT AIR-GAPPED</Text>
+            <Text style={styles.badgeText}>
+              {tr(lang, 'CẢNH BÁO BẢO MẬT AIR-GAPPED', 'AIR-GAPPED SECURITY ALERT')}
+            </Text>
           </View>
 
-          <Text style={styles.title}>Ví Lạnh Đã Bị Khóa Tạm Thời</Text>
+          <Text style={styles.title}>
+            {tr(lang, 'Ví Lạnh Đã Bị Khóa Tạm Thời', 'Cold Wallet Temporarily Locked')}
+          </Text>
           <Text style={styles.description}>
-            Hệ thống phát hiện thiết bị đang có kết nối mạng hoặc không thể xác
-            minh trạng thái ngoại tuyến an toàn. Mọi thao tác xem seed phrase và
-            ký giao dịch đã bị chặn.
+            {tr(
+              lang,
+              'Hệ thống phát hiện thiết bị đang có kết nối mạng hoặc không thể xác minh trạng thái ngoại tuyến an toàn. Mọi thao tác xem seed phrase và ký giao dịch đã bị chặn.',
+              'Network connectivity was detected or offline safety could not be verified. Seed viewing and transaction signing are blocked.'
+            )}
           </Text>
 
           {/* Chi tiết kỹ thuật từ NetworkGuardSnapshot */}
           <View style={styles.detailBox}>
-            <Text style={styles.detailTitle}>Trạng thái ghi nhận:</Text>
+            <Text style={styles.detailTitle}>
+              {tr(lang, 'Trạng thái ghi nhận:', 'Detected Status:')}
+            </Text>
             <Text style={styles.detailText}>
-              • Loại kết nối: {snapshot?.connectionType ?? 'không xác định'}
+              • {tr(lang, 'Loại kết nối:', 'Connection type:')}{' '}
+              {snapshot?.connectionType ?? tr(lang, 'không xác định', 'unknown')}
             </Text>
             <Text style={styles.detailText}>
               • isConnected: {String(snapshot?.isConnected ?? 'null')}
@@ -83,7 +94,7 @@ export const LockOverlay: React.FC<LockOverlayProps> = ({
             </Text>
             {snapshot?.checkedAtIso ? (
               <Text style={styles.detailText}>
-                • Thời điểm kiểm tra: {snapshot.checkedAtIso}
+                • {tr(lang, 'Thời điểm kiểm tra:', 'Checked at:')} {snapshot.checkedAtIso}
               </Text>
             ) : null}
             {snapshot?.reason ? (
@@ -94,19 +105,19 @@ export const LockOverlay: React.FC<LockOverlayProps> = ({
           {/* Hướng dẫn khôi phục trạng thái ngoại tuyến */}
           <View style={styles.checklistBox}>
             <Text style={styles.checklistTitle}>
-              Các bước để mở khóa Ví Lạnh:
+              {tr(lang, 'Các bước để mở khóa Ví Lạnh:', 'Steps to Unlock Cold Wallet:')}
             </Text>
             <Text style={styles.checklistItem}>
-              1. Bật Chế độ máy bay (Airplane Mode).
+              {tr(lang, '1. Bật Chế độ máy bay (Airplane Mode).', '1. Enable Airplane Mode.')}
             </Text>
             <Text style={styles.checklistItem}>
-              2. Tắt hoàn toàn Wi-Fi, Bluetooth và dữ liệu di động.
+              {tr(lang, '2. Tắt hoàn toàn Wi-Fi, Bluetooth và dữ liệu di động.', '2. Turn off Wi-Fi, Bluetooth, and Mobile Data.')}
             </Text>
             <Text style={styles.checklistItem}>
-              3. Rút cáp mạng / không kết nối chia sẻ mạng qua USB.
+              {tr(lang, '3. Rút cáp mạng / không kết nối chia sẻ mạng qua USB.', '3. Disconnect any Ethernet or USB tethering.')}
             </Text>
             <Text style={styles.checklistItem}>
-              4. Bấm nút kiểm tra lại bên dưới sau khi đã ngắt mạng.
+              {tr(lang, '4. Bấm nút kiểm tra lại bên dưới sau khi đã ngắt mạng.', '4. Tap Recheck below once offline.')}
             </Text>
           </View>
 
@@ -119,7 +130,7 @@ export const LockOverlay: React.FC<LockOverlayProps> = ({
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
               <Text style={styles.recheckBtnText}>
-                Kiểm Tra Lại Trạng Thái Ngắt Mạng
+                {tr(lang, 'Kiểm Tra Lại Trạng Thái Ngắt Mạng', 'Recheck Offline Status')}
               </Text>
             )}
           </TouchableOpacity>

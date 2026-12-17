@@ -13,6 +13,7 @@ import {
   MultiPartQrAssembler,
   isMultiPartQrFrame,
 } from '../security/multiPartQr';
+import { tr, useWalletLanguage } from '../i18n/walletI18n';
 
 export interface CameraScannerRenderProps {
   isScanning: boolean;
@@ -42,7 +43,7 @@ interface QRScannerProps {
 
 export const QRScanner: React.FC<QRScannerProps> = ({
   visible,
-  title = 'Quét Mã QR Trao Đổi Dữ Liệu',
+  title,
   expectedKind,
   expectedNetwork,
   validateBeforeEmit = true,
@@ -51,10 +52,12 @@ export const QRScanner: React.FC<QRScannerProps> = ({
   onScanSuccess,
   onClose,
 }) => {
+  const [lang] = useWalletLanguage();
+  const resolvedTitle = title ?? tr(lang, 'Quét Mã QR Trao Đổi Dữ Liệu', 'Scan Air-Gapped QR Payload');
   const [scannedOnce, setScannedOnce] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<boolean>(!renderCameraView);
   const [statusMessage, setStatusMessage] = useState<string>(
-    'Đưa mã QR vào khung quét...'
+    tr(lang, 'Đưa mã QR vào khung quét...', 'Align QR code inside frame...')
   );
   const [manualValue, setManualValue] = useState<string>('');
 
@@ -72,12 +75,12 @@ export const QRScanner: React.FC<QRScannerProps> = ({
       lastRejectRef.current = { value: '', timestamp: 0 };
       setScannedOnce(false);
       setManualMode(!renderCameraView);
-      setStatusMessage('Đưa mã QR vào khung quét...');
+      setStatusMessage(tr(lang, 'Đưa mã QR vào khung quét...', 'Align QR code inside frame...'));
     } else {
       lockRef.current = true;
       assemblerRef.current.reset();
     }
-  }, [visible, renderCameraView]);
+  }, [visible, renderCameraView, lang]);
 
   const handleDetected = useCallback(
     (rawValue: string) => {
@@ -85,7 +88,9 @@ export const QRScanner: React.FC<QRScannerProps> = ({
 
       const trimmed = rawValue.trim();
       if (!trimmed) {
-        setStatusMessage('Dữ liệu quét được rỗng, vui lòng thử lại.');
+        setStatusMessage(
+          tr(lang, 'Dữ liệu quét được rỗng, vui lòng thử lại.', 'Scanned QR is empty, please try again.')
+        );
         return;
       }
 
@@ -93,12 +98,18 @@ export const QRScanner: React.FC<QRScannerProps> = ({
       if (isMultiPartQrFrame(trimmed)) {
         const assembled = assemblerRef.current.addFrame(trimmed);
         if (assembled.status === 'ERROR') {
-          setStatusMessage(assembled.error ?? 'Khung Animated QR không hợp lệ.');
+          setStatusMessage(
+            assembled.error ?? tr(lang, 'Khung Animated QR không hợp lệ.', 'Invalid Animated QR frame.')
+          );
           return;
         }
         if (assembled.status === 'INCOMPLETE') {
           setStatusMessage(
-            `Đã quét ${assembled.receivedCount}/${assembled.totalParts} khung Animated QR...`
+            tr(
+              lang,
+              `Đã quét ${assembled.receivedCount}/${assembled.totalParts} khung Animated QR...`,
+              `Scanned ${assembled.receivedCount}/${assembled.totalParts} Animated QR frames...`
+            )
           );
           return;
         }
@@ -118,7 +129,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
           if (!isSameSpam) {
             lastRejectRef.current = { value: finalPayload, timestamp: now };
             setStatusMessage(
-              `QR không hợp lệ: ${check.reason ?? 'Dữ liệu không đúng định dạng.'}`
+              `${tr(lang, 'QR không hợp lệ:', 'Invalid QR:')} ${check.reason ?? tr(lang, 'Dữ liệu không đúng định dạng.', 'Invalid payload format.')}`
             );
           }
           return;
@@ -128,7 +139,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
       // Khóa ngay lập tức để chống quét lặp cùng một khung hình/mã QR
       lockRef.current = true;
       setScannedOnce(true);
-      setStatusMessage('Đã nhận mã QR hợp lệ.');
+      setStatusMessage(tr(lang, 'Đã nhận mã QR hợp lệ.', 'Valid QR payload received.'));
       onScanSuccess(finalPayload);
     },
     [
@@ -138,6 +149,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
       expectedNetwork,
       invalidCooldownMs,
       onScanSuccess,
+      lang,
     ]
   );
 
@@ -146,7 +158,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
     assemblerRef.current.reset();
     lastRejectRef.current = { value: '', timestamp: 0 };
     setScannedOnce(false);
-    setStatusMessage('Đưa mã QR vào khung quét...');
+    setStatusMessage(tr(lang, 'Đưa mã QR vào khung quét...', 'Align QR code inside frame...'));
   };
 
   const showManualInput = manualMode || !renderCameraView;
@@ -160,16 +172,18 @@ export const QRScanner: React.FC<QRScannerProps> = ({
     >
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title}>{resolvedTitle}</Text>
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.btnText}>Đóng</Text>
+            <Text style={styles.btnText}>{tr(lang, 'Đóng', 'Close')}</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.subBar}>
           <Text style={styles.hint}>
-            {expectedKind ? `Loại kỳ vọng: ${expectedKind}` : 'Mọi loại QR hợp lệ'}
-            {expectedNetwork ? ` • Mạng: ${expectedNetwork.toUpperCase()}` : ''}
+            {expectedKind
+              ? `${tr(lang, 'Loại kỳ vọng:', 'Expected type:')} ${expectedKind}`
+              : tr(lang, 'Mọi loại QR hợp lệ', 'Any valid QR')}
+            {expectedNetwork ? ` • ${tr(lang, 'Mạng:', 'Network:')} ${expectedNetwork.toUpperCase()}` : ''}
           </Text>
 
           {renderCameraView && (
@@ -178,7 +192,9 @@ export const QRScanner: React.FC<QRScannerProps> = ({
               onPress={() => setManualMode((prev) => !prev)}
             >
               <Text style={styles.modeBtnText}>
-                {showManualInput ? 'Dùng Camera' : 'Nhập thủ công (PC)'}
+                {showManualInput
+                  ? tr(lang, 'Dùng Camera', 'Use Camera')
+                  : tr(lang, 'Nhập thủ công (PC)', 'Manual Input (PC)')}
               </Text>
             </TouchableOpacity>
           )}
@@ -188,10 +204,14 @@ export const QRScanner: React.FC<QRScannerProps> = ({
           {showManualInput ? (
             <View style={styles.fallbackBox}>
               <Text style={styles.fallbackTitle}>
-                Chế độ nhập thủ công (PC / Kiểm thử)
+                {tr(lang, 'Chế độ nhập thủ công (PC / Kiểm thử)', 'Manual Input Mode (PC / Testing)')}
               </Text>
               <Text style={styles.fallbackDesc}>
-                Dán chuỗi JSON mã QR (CARDANO_RAW_TX hoặc CARDANO_SIGNED_TX) để kiểm thử luồng nhận dữ liệu:
+                {tr(
+                  lang,
+                  'Dán chuỗi JSON mã QR (CARDANO_RAW_TX hoặc CARDANO_SIGNED_TX) để kiểm thử luồng nhận dữ liệu:',
+                  'Paste QR JSON string (CARDANO_RAW_TX or CARDANO_SIGNED_TX) to test payload ingestion:'
+                )}
               </Text>
               <TextInput
                 style={styles.input}
@@ -206,7 +226,9 @@ export const QRScanner: React.FC<QRScannerProps> = ({
                   style={[styles.primaryBtn, styles.flex1]}
                   onPress={() => handleDetected(manualValue)}
                 >
-                  <Text style={styles.btnText}>Xác nhận nội dung QR</Text>
+                  <Text style={styles.btnText}>
+                    {tr(lang, 'Xác nhận nội dung QR', 'Confirm QR Payload')}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.clearBtn}
@@ -215,7 +237,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
                     handleResetScan();
                   }}
                 >
-                  <Text style={styles.btnText}>Xóa</Text>
+                  <Text style={styles.btnText}>{tr(lang, 'Xóa', 'Clear')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -231,7 +253,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
           <Text style={styles.statusText}>{statusMessage}</Text>
           {scannedOnce && (
             <TouchableOpacity style={styles.secondaryBtn} onPress={handleResetScan}>
-              <Text style={styles.btnText}>Quét lại</Text>
+              <Text style={styles.btnText}>{tr(lang, 'Quét lại', 'Scan Again')}</Text>
             </TouchableOpacity>
           )}
         </View>

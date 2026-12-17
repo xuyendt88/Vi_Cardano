@@ -1,6 +1,12 @@
 import * as CardanoWasm from '@emurgo/cardano-serialization-lib-nodejs';
-import { generateMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
+import {
+  entropyToMnemonic,
+  generateMnemonic,
+  mnemonicToEntropy,
+  validateMnemonic,
+} from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
+import { sha256 } from '@noble/hashes/sha2.js';
 import type { Cip1852Role } from './xpubPublic.ts';
 export {
   derivePublicKeyFromXpub,
@@ -38,20 +44,114 @@ function harden(num: number): number {
   return 0x80000000 + num;
 }
 
+function resolveEntropyStrength(
+  wordCountOrStrength: 12 | 15 | 24 | 128 | 160 | 256 = 24
+): 128 | 160 | 256 {
+  if (wordCountOrStrength === 12 || wordCountOrStrength === 128) return 128;
+  if (wordCountOrStrength === 15 || wordCountOrStrength === 160) return 160;
+  if (wordCountOrStrength === 24 || wordCountOrStrength === 256) return 256;
+  throw new Error('Độ dài seed phrase chỉ hỗ trợ 12, 15 hoặc 24 từ.');
+}
+
 /**
- * Tạo seed phrase BIP-39 tiếng Anh (mặc định 24 từ / 256-bit entropy; hỗ trợ 12 từ / 128-bit).
+ * Kiểm tra sức khỏe entropy đầu vào để ngăn lỗi PRNG bị kẹt / lặp giá trị (kiểu Coldcard 2026).
  */
-export function generateSeedPhrase(wordCountOrStrength: 12 | 24 | 128 | 256 = 24): string {
-  let strength: 128 | 256 = 256;
-  if (wordCountOrStrength === 12 || wordCountOrStrength === 128) {
-    strength = 128;
-  } else if (wordCountOrStrength === 24 || wordCountOrStrength === 256) {
-    strength = 256;
-  } else {
-    throw new Error('Độ dài seed phrase chỉ hỗ trợ 12 hoặc 24 từ.');
+export function assertHealthyEntropy(entropy: Uint8Array): void {
+  if (entropy.length < 16) {
+    throw new Error('WEAK_ENTROPY: Kích thước entropy phải >= 16 bytes (128-bit).');
+  }
+  const freq = new Map<number, number>();
+  let allZero = true;
+  let allOnes = true;
+  let maxFreq = 0;
+
+  for (let i = 0; i < entropy.length; i++) {
+    const b = entropy[i];
+    if (b !== 0x00) allZero = false;
+    if (b !== 0xff) allOnes = false;
+    const count = (freq.get(b) ?? 0) + 1;
+    freq.set(b, count);
+    if (count > maxFreq) maxFreq = count;
   }
 
-  return generateMnemonic(wordlist, strength);
+  if (allZero || allOnes) {
+    throw new Error('WEAK_ENTROPY: Phát hiện bộ đệm entropy đồng nhất bất thường.');
+  }
+  const minUnique = Math.min(8, Math.floor(entropy.length / 2));
+  if (freq.size < minUnique || maxFreq > Math.floor(entropy.length / 2)) {
+    throw new Error('WEAK_ENTROPY: Nguồn sinh ngẫu nhiên thiếu đa dạng byte.');
+  }
+}
+
+/**
+ * Tạo seed phrase BIP-39 tiếng Anh (hỗ trợ 12 từ / 128-bit, 15 từ / 160-bit, 24 từ / 256-bit).
+ */
+export function generateSeedPhrase(
+  wordCountOrStrength: 12 | 15 | 24 | 128 | 160 | 256 = 24
+): string {
+  const strength = resolveEntropyStrength(wordCountOrStrength);
+  const mnemonic = generateMnemonic(wordlist, strength);
+  const entropy = mnemonicToEntropy(mnemonic, wordlist);
+  try {
+    assertHealthyEntropy(entropy);
+    return mnemonic;
+  } finally {
+    entropy.fill(0);
+  }
+}
+
+/**
+ * Trộn Entropy Kép (OS CSPRNG + Entropy người dùng nhập / tung xúc xắc qua SHA-256)
+ * để tạo Seed BIP-39 an toàn kể cả khi RNG phần cứng thiết bị có sai sót.
+ */
+export function generateSeedPhraseWithUserEntropy(
+  wordCountOrStrength: 12 | 15 | 24 | 128 | 160 | 256 = 24,
+  userExtraEntropy?: string
+): string {
+  const strength = resolveEntropyStrength(wordCountOrStrength);
+  const cleanExtra = (userExtraEntropy ?? '').trim();
+  if (!cleanExtra) {
+    return generateSeedPhrase(strength);
+  }
+
+  const compactChars = cleanExtra.replace(/\s+/g, '');
+  const uniqueChars = new Set(compactChars.split(''));
+  if (compactChars.length < 8 || uniqueChars.size < 4) {
+    throw new Error(
+      'WEAK_USER_ENTROPY: Chuỗi entropy trộn thêm cần ít nhất 8 ký tự không trắng và >= 4 ký tự khác nhau.'
+    );
+  }
+
+  const rng = globalThis.crypto;
+  if (!rng || typeof rng.getRandomValues !== 'function') {
+    throw new Error('CSPRNG_UNAVAILABLE: Thiếu crypto.getRandomValues để trộn entropy kép.');
+  }
+
+  const osRandom = new Uint8Array(32);
+  rng.getRandomValues(osRandom);
+  assertHealthyEntropy(osRandom);
+
+  const userDigest = sha256(new TextEncoder().encode(cleanExtra));
+  const domainPrefix = new TextEncoder().encode('VI_CARDANO_DOUBLE_ENTROPY_V1|');
+  const combined = new Uint8Array(domainPrefix.length + osRandom.length + userDigest.length);
+  combined.set(domainPrefix, 0);
+  combined.set(osRandom, domainPrefix.length);
+  combined.set(userDigest, domainPrefix.length + osRandom.length);
+
+  const mixed = sha256(combined);
+  const byteLen = strength / 8;
+  const finalEntropy = mixed.slice(0, byteLen);
+
+  try {
+    assertHealthyEntropy(finalEntropy);
+    return entropyToMnemonic(finalEntropy, wordlist);
+  } finally {
+    osRandom.fill(0);
+    userDigest.fill(0);
+    combined.fill(0);
+    mixed.fill(0);
+    finalEntropy.fill(0);
+  }
 }
 
 /**

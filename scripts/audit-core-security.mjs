@@ -244,7 +244,7 @@ function main() {
     }
   }
 
-  // 4) Kiểm tra lockfile chuỗi cung ứng (package-lock.json)
+  // 4) Kiểm tra lockfile & .npmrc chuỗi cung ứng (package-lock.json + ignore-scripts=true)
   const lockPath = path.join(ROOT, 'package-lock.json');
   if (!fs.existsSync(lockPath)) {
     failures.push('[SUPPLY_CHAIN_FAIL] Thiếu package-lock.json.');
@@ -252,6 +252,15 @@ function main() {
     const lockObj = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
     if (!lockObj.lockfileVersion || !lockObj.packages) {
       failures.push('[SUPPLY_CHAIN_FAIL] package-lock.json không hợp lệ.');
+    }
+  }
+  const npmrcPath = path.join(ROOT, '.npmrc');
+  if (!fs.existsSync(npmrcPath)) {
+    failures.push('[SUPPLY_CHAIN_FAIL] Thiếu .npmrc với ignore-scripts=true chống worm npm.');
+  } else {
+    const npmrcText = fs.readFileSync(npmrcPath, 'utf8');
+    if (!/^\s*ignore-scripts\s*=\s*true\b/m.test(npmrcText)) {
+      failures.push('[SUPPLY_CHAIN_FAIL] .npmrc phải đặt ignore-scripts=true để chặn script ngầm.');
     }
   }
 
@@ -300,7 +309,7 @@ function main() {
 
   console.log('• ColdApp isolation: 0 network calls, 0 Hot modules');
   console.log('• HotApp & Extension isolation: 0 crypto/bip39/coldSigner modules');
-  console.log('• Supply-chain lockfile & Extension SHA256SUMS: PASS');
+  console.log('• Supply-chain lockfile, .npmrc (ignore-scripts) & Extension SHA256SUMS: PASS');
   console.log('AUDIT_GATE_OK: Toàn bộ chốt cách ly bảo mật & chuỗi cung ứng đều đạt!');
 }
 

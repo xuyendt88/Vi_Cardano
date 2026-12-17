@@ -17,6 +17,7 @@ import { ColdWalletScreen } from './screens/ColdWalletScreen';
 import { QRScanner, CameraScannerRenderProps } from './components/QRScanner';
 import { QRDisplay, QrMatrixRenderProps } from './components/QRDisplay';
 import { LockOverlay } from './components/LockOverlay';
+import { tr, useWalletLanguage } from './i18n/walletI18n';
 
 export interface ColdAppProps {
   initialNetwork?: CardanoNetwork;
@@ -48,6 +49,7 @@ export const ColdApp: React.FC<ColdAppProps> = ({
 }) => {
   const [internalNetwork, setInternalNetwork] = useState<CardanoNetwork>(initialNetwork);
   const network = controlledNetwork ?? internalNetwork;
+  const [lang, setLang] = useWalletLanguage();
 
   const setNetwork = useCallback(
     (next: CardanoNetwork) => {
@@ -133,7 +135,9 @@ export const ColdApp: React.FC<ColdAppProps> = ({
       {!hideHeaderNetworkSwitch && (
         <View style={styles.topBar}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>CHẾ ĐỘ VÍ LẠNH ĐỘC LẬP (OFFLINE)</Text>
+            <Text style={styles.badgeText}>
+              {tr(lang, 'CHẾ ĐỘ VÍ LẠNH ĐỘC LẬP (OFFLINE)', 'COLD WALLET STANDALONE (OFFLINE)')}
+            </Text>
           </View>
           <View style={styles.row}>
             <TouchableOpacity
@@ -148,6 +152,18 @@ export const ColdApp: React.FC<ColdAppProps> = ({
             >
               <Text style={styles.smallBtnText}>Testnet</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.netBtn, lang === 'vi' && styles.netBtnActive]}
+              onPress={() => setLang('vi')}
+            >
+              <Text style={styles.smallBtnText}>VI</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.netBtn, lang === 'en' && styles.netBtnActive]}
+              onPress={() => setLang('en')}
+            >
+              <Text style={styles.smallBtnText}>EN</Text>
+            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -156,7 +172,7 @@ export const ColdApp: React.FC<ColdAppProps> = ({
         network={network}
         onOpenQrScanner={(onScanned) =>
           openScanner(
-            'Ví Lạnh: Quét Mã QR 1 (Raw Tx)',
+            tr(lang, 'Ví Lạnh: Quét Mã QR 1 (Raw Tx)', 'Cold Wallet: Scan QR 1 (Raw Tx)'),
             onScanned,
             'CARDANO_RAW_TX'
           )
@@ -164,13 +180,21 @@ export const ColdApp: React.FC<ColdAppProps> = ({
         onRenderSignedQr={(signedQrJson) =>
           renderQrBox(
             signedQrJson,
-            'Mã QR 2 — Giao Dịch Đã Ký (Đưa cho Ví Nóng)'
+            tr(
+              lang,
+              'Mã QR 2 — Giao Dịch Đã Ký (Đưa cho Ví Nóng)',
+              'QR 2 — Signed Transaction (Show to Hot Wallet)'
+            )
           )
         }
         onRenderXpubQr={(xpubQrJson) =>
           renderQrBox(
             xpubQrJson,
-            'Mã QR Account xPub — Watch-Only (Đưa cho Ví Nóng / Extension)'
+            tr(
+              lang,
+              'Mã QR Account xPub — Watch-Only (Đưa cho Ví Nóng / Extension)',
+              'Account xPub QR — Watch-Only (Show to Hot Wallet / Extension)'
+            )
           )
         }
       />

@@ -50,6 +50,8 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Vi_Cardano Local Harness & Pentest Server dang chay tai http://${HOST}:${PORT}`);
   console.log(`• dApp Pentest Extension: http://${HOST}:${PORT}/web-harness/pentest-dapp.html`);
-  console.log(`• UI Harness 2 Vi:       http://${HOST}:${PORT}/web-harness/index.html`);
+  console.log(`• Vi Nong (Watch-Only):   http://${HOST}:${PORT}/web-harness/hot.html`);
+  console.log(`• Vi Lanh (Air-Gapped):   http://${HOST}:${PORT}/web-harness/cold.html`);
+  console.log(`• UI Harness 2 Vi (Dev):  http://${HOST}:${PORT}/web-harness/index.html`);
   console.log('Nhan Ctrl+C de dung server.');
 });

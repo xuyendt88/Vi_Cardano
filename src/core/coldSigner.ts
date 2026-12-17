@@ -8,6 +8,7 @@ import type {
 } from './transaction.ts';
 import { detectNetworksFromTx, safeFree } from './transaction.ts';
 import type { Cip1852Role } from './xpubPublic.ts';
+import { verifyVkeyWitnessIntegrity } from '../security/ed25519NonceGuard.ts';
 
 export interface SignRawTxOptions {
   signWithStakingKey?: boolean;
@@ -68,6 +69,38 @@ function safeFreeWasm(obj: { free?: () => void } | null | undefined): void {
   }
 }
 
+function createVerifiedVkeyWitness(
+  txBodyHash: CardanoWasm.TransactionHash,
+  txBodyHashBytes: Uint8Array,
+  signingKey: CardanoWasm.PrivateKey,
+  seenNonceOwnerByR: Map<string, string>
+): CardanoWasm.Vkeywitness {
+  const witness = CardanoWasm.make_vkey_witness(txBodyHash, signingKey);
+  const sig = witness.signature();
+  const pub = signingKey.to_public();
+  try {
+    const sigBytes = sig.to_bytes();
+    // Trong Web Harness giả lập (csl-browser-stub), sigBytes rỗng nên bỏ qua kiểm tra byte thực
+    if (sigBytes.length > 0) {
+      const pubHex = Buffer.from(pub.as_bytes()).toString('hex');
+      verifyVkeyWitnessIntegrity({
+        txBodyHashBytes,
+        signatureBytes: sigBytes,
+        vkeyPublicKeyHex: pubHex,
+        verifySignatureFn: () => pub.verify(txBodyHashBytes, sig),
+        seenNonceOwnerByR,
+      });
+    }
+    return witness;
+  } catch (err) {
+    safeFreeWasm(witness);
+    throw err;
+  } finally {
+    safeFreeWasm(sig);
+    safeFreeWasm(pub);
+  }
+}
+
 export function signRawTransactionOffline(
   rawTxHex: string,
   accountKeys: DerivedAccountKeys,
@@ -89,6 +122,8 @@ export function signRawTransactionOffline(
     txBody = tx.body();
     const network = validateAndResolveTxNetwork(tx, options.network);
     txBodyHash = CardanoWasm.hash_transaction(txBody);
+    const txBodyHashBytes = txBodyHash.to_bytes();
+    const seenNonceOwnerByR = new Map<string, string>();
 
     witnessSet = tx.witness_set();
     vkeyWitnesses = witnessSet.vkeys();
@@ -96,16 +131,20 @@ export function signRawTransactionOffline(
       vkeyWitnesses = CardanoWasm.Vkeywitnesses.new();
     }
 
-    paymentWitness = CardanoWasm.make_vkey_witness(
+    paymentWitness = createVerifiedVkeyWitness(
       txBodyHash,
-      accountKeys.paymentSigningKey
+      txBodyHashBytes,
+      accountKeys.paymentSigningKey,
+      seenNonceOwnerByR
     );
     vkeyWitnesses.add(paymentWitness);
 
     if (options.signWithStakingKey) {
-      stakingWitness = CardanoWasm.make_vkey_witness(
+      stakingWitness = createVerifiedVkeyWitness(
         txBodyHash,
-        accountKeys.stakingSigningKey
+        txBodyHashBytes,
+        accountKeys.stakingSigningKey,
+        seenNonceOwnerByR
       );
       vkeyWitnesses.add(stakingWitness);
     }
@@ -184,6 +223,8 @@ export function signRawTransactionMultiPathOffline(
   }
 
   const txBodyHash = CardanoWasm.hash_transaction(txBody);
+  const txBodyHashBytes = txBodyHash.to_bytes();
+  const seenNonceOwnerByR = new Map<string, string>();
   const witnessSet = tx.witness_set();
   let vkeyWitnesses = witnessSet.vkeys();
   if (!vkeyWitnesses) {
@@ -198,7 +239,12 @@ export function signRawTransactionMultiPathOffline(
       p.addressIndex
     );
     try {
-      const witness = CardanoWasm.make_vkey_witness(txBodyHash, signingKey);
+      const witness = createVerifiedVkeyWitness(
+        txBodyHash,
+        txBodyHashBytes,
+        signingKey,
+        seenNonceOwnerByR
+      );
       vkeyWitnesses.add(witness);
       safeFree(witness);
     } finally {

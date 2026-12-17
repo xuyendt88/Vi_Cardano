@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { splitQrPayloadIntoFrames } from '../../src/security/multiPartQr.ts';
 import { encodeQrMatrix } from './qrMatrix.ts';
+import { tr, useWalletLanguage } from '../../src/i18n/walletI18n';
 
 export const ExtensionQrView: React.FC<{
   payload: string;
   label?: string;
   size?: number;
-}> = ({ payload, label = 'Mã QR 1', size = 216 }) => {
+}> = ({ payload, label, size = 216 }) => {
+  const [lang] = useWalletLanguage();
   const [frameIdx, setFrameIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const resolvedLabel = label ?? tr(lang, 'Mã QR 1', 'QR 1');
 
   const frames = useMemo(() => {
     const trimmed = payload.trim();
@@ -71,7 +74,7 @@ export const ExtensionQrView: React.FC<{
         padding: 10,
       }}
     >
-      <div style={{ fontSize: 11, fontWeight: 700, color: '#7dd3fc' }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#7dd3fc' }}>{resolvedLabel}</div>
 
       {svgData && 'path' in svgData ? (
         <div
@@ -94,7 +97,8 @@ export const ExtensionQrView: React.FC<{
         </div>
       ) : (
         <div style={{ fontSize: 11, color: '#fca5a5' }}>
-          {(svgData as { error?: string } | null)?.error ?? 'Không tạo được mã QR'}
+          {(svgData as { error?: string } | null)?.error ??
+            tr(lang, 'Không tạo được mã QR', 'Failed to encode QR')}
         </div>
       )}
 
@@ -110,27 +114,28 @@ export const ExtensionQrView: React.FC<{
             }
             style={miniBtnStyle}
           >
-            Trước
+            {tr(lang, 'Trước', 'Prev')}
           </button>
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
             style={miniBtnStyle}
           >
-            {paused ? 'Chạy' : 'Dừng'}
+            {paused ? tr(lang, 'Chạy', 'Play') : tr(lang, 'Dừng', 'Pause')}
           </button>
           <button
             type="button"
             onClick={() => setFrameIdx((p) => (p + 1) % frames.length)}
             style={miniBtnStyle}
           >
-            Sau
+            {tr(lang, 'Sau', 'Next')}
           </button>
         </div>
       )}
 
       <div style={{ fontSize: 10, color: '#94a3b8' }}>
-        Độ dài: {payload.length} ký tự{frames.length > 1 ? ` (${frames.length} khung)` : ''}
+        {tr(lang, 'Độ dài:', 'Length:')} {payload.length} {tr(lang, 'ký tự', 'chars')}
+        {frames.length > 1 ? ` (${frames.length} ${tr(lang, 'khung', 'frames')})` : ''}
       </div>
     </div>
   );

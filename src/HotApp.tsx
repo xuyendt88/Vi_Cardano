@@ -28,6 +28,7 @@ import {
   fetchStakingAccountInfo,
   submitSignedTransaction,
 } from './services/cardanoNode';
+import { tr, useWalletLanguage } from './i18n/walletI18n';
 
 export type HotTabMode = 'TRANSFER' | 'STAKING';
 
@@ -61,6 +62,7 @@ export const HotApp: React.FC<HotAppProps> = ({
 }) => {
   const [internalNetwork, setInternalNetwork] = useState<CardanoNetwork>(initialNetwork);
   const network = controlledNetwork ?? internalNetwork;
+  const [lang, setLang] = useWalletLanguage();
 
   const [hotTab, setHotTab] = useState<HotTabMode>('TRANSFER');
   const [showNodeSettings, setShowNodeSettings] = useState<boolean>(false);
@@ -206,22 +208,24 @@ export const HotApp: React.FC<HotAppProps> = ({
       }
 
       Alert.alert(
-        'Đồng bộ thành công',
+        tr(lang, 'Đồng bộ thành công', 'Sync Completed'),
         `Params: OK${
           targetAddresses.length > 0
-            ? ` • UTXO: ${fetchedUtxos.length} (${targetAddresses.length} địa chỉ)`
+            ? ` • UTXO: ${fetchedUtxos.length} (${targetAddresses.length} ${tr(lang, 'địa chỉ', 'addresses')})`
             : ''
         }${stakeAddress.trim() ? ' • Staking: OK' : ''}`
       );
     } catch (err) {
       Alert.alert(
-        'Lỗi đồng bộ node',
-        err instanceof Error ? err.message : 'Không thể truy vấn dữ liệu mạng Cardano.'
+        tr(lang, 'Lỗi đồng bộ node', 'Node Sync Error'),
+        err instanceof Error
+          ? err.message
+          : tr(lang, 'Không thể truy vấn dữ liệu mạng Cardano.', 'Unable to query Cardano node.')
       );
     } finally {
       setIsSyncing(false);
     }
-  }, [nodeConfig, watchAddress, stakeAddress, xpubPool]);
+  }, [nodeConfig, watchAddress, stakeAddress, xpubPool, lang]);
 
   const handleSubmitSignedTx = useCallback(
     async (
@@ -237,10 +241,10 @@ export const HotApp: React.FC<HotAppProps> = ({
       );
       return {
         txHash: submitted.txHash,
-        rawOrSubmittedMessage: `Gửi lúc ${submitted.submittedAtIso}`,
+        rawOrSubmittedMessage: `${tr(lang, 'Gửi lúc', 'Submitted at')} ${submitted.submittedAtIso}`,
       };
     },
-    [nodeConfig]
+    [nodeConfig, lang]
   );
 
   return (
@@ -248,7 +252,9 @@ export const HotApp: React.FC<HotAppProps> = ({
       {!hideHeaderNetworkSwitch && (
         <View style={styles.topBar}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>VÍ NÓNG WATCH-ONLY (ONLINE)</Text>
+            <Text style={styles.badgeText}>
+              {tr(lang, 'VÍ NÓNG WATCH-ONLY (ONLINE)', 'HOT WALLET WATCH-ONLY (ONLINE)')}
+            </Text>
           </View>
           <View style={styles.row}>
             <TouchableOpacity
@@ -263,6 +269,18 @@ export const HotApp: React.FC<HotAppProps> = ({
             >
               <Text style={styles.smallBtnText}>Testnet</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.netBtn, lang === 'vi' && styles.netBtnActive]}
+              onPress={() => setLang('vi')}
+            >
+              <Text style={styles.smallBtnText}>VI</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.netBtn, lang === 'en' && styles.netBtnActive]}
+              onPress={() => setLang('en')}
+            >
+              <Text style={styles.smallBtnText}>EN</Text>
+            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -272,13 +290,13 @@ export const HotApp: React.FC<HotAppProps> = ({
           style={[styles.subTabBtn, hotTab === 'TRANSFER' && styles.subTabActive]}
           onPress={() => setHotTab('TRANSFER')}
         >
-          <Text style={styles.smallBtnText}>Chuyển ADA / Tx</Text>
+          <Text style={styles.smallBtnText}>{tr(lang, 'Chuyển ADA / Tx', 'Transfer / Tx')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.subTabBtn, hotTab === 'STAKING' && styles.subTabActive]}
           onPress={() => setHotTab('STAKING')}
         >
-          <Text style={styles.smallBtnText}>Staking & Pool</Text>
+          <Text style={styles.smallBtnText}>Staking &amp; Pool</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.nodeBtn}
@@ -292,7 +310,7 @@ export const HotApp: React.FC<HotAppProps> = ({
           disabled={isSyncing}
         >
           <Text style={styles.smallBtnText}>
-            {isSyncing ? 'Đang tải...' : 'Đồng bộ Node'}
+            {isSyncing ? tr(lang, 'Đang tải...', 'Syncing...') : tr(lang, 'Đồng bộ Node', 'Sync Node')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -300,13 +318,21 @@ export const HotApp: React.FC<HotAppProps> = ({
       {showNodeSettings && (
         <View style={styles.nodePanel}>
           <Text style={styles.nodeHint}>
-            Tùy chọn Node / Koios Gateway riêng (bắt buộc HTTPS, hoặc http://localhost cho node cục bộ):
+            {tr(
+              lang,
+              'Tùy chọn Node / Koios Gateway riêng (bắt buộc HTTPS, hoặc http://localhost cho node cục bộ):',
+              'Optional custom Node / Koios Gateway (HTTPS required, or http://localhost for local node):'
+            )}
           </Text>
           <TextInput
             style={styles.nodeInput}
             value={customNodeUrl}
             onChangeText={setCustomNodeUrl}
-            placeholder="https://api.koios.rest/api/v1 (để trống = mặc định)"
+            placeholder={tr(
+              lang,
+              'https://api.koios.rest/api/v1 (để trống = mặc định)',
+              'https://api.koios.rest/api/v1 (empty = default)'
+            )}
             placeholderTextColor="#64748b"
             autoCapitalize="none"
             autoCorrect={false}
@@ -315,7 +341,11 @@ export const HotApp: React.FC<HotAppProps> = ({
             style={styles.nodeInput}
             value={customApiKey}
             onChangeText={setCustomApiKey}
-            placeholder="Bearer API Key (nếu dùng gateway riêng)"
+            placeholder={tr(
+              lang,
+              'Bearer API Key (nếu dùng gateway riêng)',
+              'Bearer API Key (if using private gateway)'
+            )}
             placeholderTextColor="#64748b"
             secureTextEntry
             autoCapitalize="none"
@@ -340,14 +370,14 @@ export const HotApp: React.FC<HotAppProps> = ({
           protocolParams={protocolParams}
           onScanXpubQr={(onScanned) =>
             openScanner(
-              'Ví Nóng: Quét QR Account xPub từ Ví Lạnh',
+              tr(lang, 'Ví Nóng: Quét QR Account xPub từ Ví Lạnh', 'Hot Wallet: Scan Account xPub QR from Cold Wallet'),
               onScanned,
               'CARDANO_XPUB_ACCOUNT'
             )
           }
           onOpenQrScanner={(onScanned) =>
             openScanner(
-              'Ví Nóng: Quét Mã QR 2 (Signed Tx)',
+              tr(lang, 'Ví Nóng: Quét Mã QR 2 (Signed Tx)', 'Hot Wallet: Scan QR 2 (Signed Tx)'),
               onScanned,
               'CARDANO_SIGNED_TX'
             )
@@ -355,7 +385,7 @@ export const HotApp: React.FC<HotAppProps> = ({
           onRenderRawQr={(rawQrJson) =>
             renderQrBox(
               rawQrJson,
-              'Mã QR 1 — Raw Tx Chờ Ký (Đưa cho Ví Lạnh)'
+              tr(lang, 'Mã QR 1 — Raw Tx Chờ Ký (Đưa cho Ví Lạnh)', 'QR 1 — Unsigned Raw Tx (Show to Cold Wallet)')
             )
           }
           onSubmitSignedTx={handleSubmitSignedTx}
@@ -376,12 +406,12 @@ export const HotApp: React.FC<HotAppProps> = ({
           onRenderRawQr={(rawQrJson) =>
             renderQrBox(
               rawQrJson,
-              'Mã QR 1 — Raw Tx Staking (Đưa cho Ví Lạnh)'
+              tr(lang, 'Mã QR 1 — Raw Tx Staking (Đưa cho Ví Lạnh)', 'QR 1 — Staking Raw Tx (Show to Cold Wallet)')
             )
           }
           onOpenQrScanner={(onScanned) =>
             openScanner(
-              'Staking: Quét Mã QR 2 (Signed Tx)',
+              tr(lang, 'Staking: Quét Mã QR 2 (Signed Tx)', 'Staking: Scan QR 2 (Signed Tx)'),
               onScanned,
               'CARDANO_SIGNED_TX'
             )

@@ -20,8 +20,10 @@ import {
 } from '../core/transaction';
 import { deriveAccountAddressPoolPure } from '../../extension/src/xpubDerive';
 import { AddressHighlight } from '../components/AddressHighlight';
+import { detectAddressPoisoningLookalike } from '../security/addressVisualGuard';
 import { copyWithAutoClear } from '../security/clipboardHygiene';
 import { validateScannedQrData } from '../security/qrValidator';
+import { localizeNotice, tr, useWalletLanguage } from '../i18n/walletI18n';
 import {
   CardanoNodeConfig,
   fetchAddressesUtxos,
@@ -121,6 +123,7 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
   onRenderRawQr,
   onSubmitSignedTx,
 }) => {
+  const [lang] = useWalletLanguage();
   const effectiveNodeConfig = useMemo<CardanoNodeConfig>(
     () => ({
       network,
@@ -268,11 +271,11 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
       const res = await copyWithAutoClear(watchAddress, 60_000);
       setClipboardNotice(
         res.copied
-          ? 'Đã copy địa chỉ ví (tự xóa clipboard sau 60 giây).'
-          : 'Hãy chọn trực tiếp địa chỉ để copy trên thiết bị này.'
+          ? tr(lang, 'Đã copy địa chỉ ví (tự xóa clipboard sau 60 giây).', 'Wallet address copied (clipboard auto-clears in 60s).')
+          : tr(lang, 'Hãy chọn trực tiếp địa chỉ để copy trên thiết bị này.', 'Select the address directly to copy on this device.')
       );
     } catch {
-      setClipboardNotice('Không thể truy cập clipboard tự động.');
+      setClipboardNotice(tr(lang, 'Không thể truy cập clipboard tự động.', 'Unable to access clipboard automatically.'));
     }
   };
 
@@ -281,12 +284,14 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
       const addrCheck = validateCardanoAddress(watchAddress, network);
       if (!addrCheck.valid) {
         throw new Error(
-          `Địa chỉ ví theo dõi (watch-only) không hợp lệ: ${addrCheck.reason}`
+          `${tr(lang, 'Địa chỉ ví theo dõi (watch-only) không hợp lệ:', 'Invalid watch-only address:')} ${addrCheck.reason}`
         );
       }
 
       setIsSyncing(true);
-      setSyncStatus('Đang tải UTXO, tham số giao thức và slot mới nhất...');
+      setSyncStatus(
+        tr(lang, 'Đang tải UTXO, tham số giao thức và slot mới nhất...', 'Loading latest UTXOs, protocol parameters, and slot...')
+      );
 
       const targetAddresses = xpubDerived?.valid
         ? Array.from(new Set([watchAddress.trim(), ...xpubDerived.pool.addresses].filter(Boolean)))
@@ -342,6 +347,18 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
     }
     return lovelace.toString();
   };
+
+  const recipientPoisonWarning = useMemo(() => {
+    if (!recipientAddress.trim()) return null;
+    const known = [
+      watchAddress,
+      externalStakeAddress ?? '',
+      ...(xpubDerived?.valid ? xpubDerived.pool.addresses : []),
+      ...currentUtxoSource.map((u) => u.address),
+    ].filter(Boolean);
+    const res = detectAddressPoisoningLookalike(recipientAddress, known);
+    return res.isSuspiciousLookalike ? res : null;
+  }, [recipientAddress, watchAddress, externalStakeAddress, xpubDerived, currentUtxoSource]);
 
   const handleBuildRawTxQr = () => {
     try {
@@ -501,38 +518,57 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Ví Nóng Cardano (Watch-only & Relay)</Text>
+      <Text style={styles.title}>
+        {tr(lang, 'Ví Nóng Cardano (Watch-only & Relay)', 'Cardano Hot Wallet (Watch-only & Relay)')}
+      </Text>
       <Text style={styles.subtitle}>
-        Mạng: {network.toUpperCase()} • Không lưu seed/private key • Trao đổi qua QR
+        {tr(lang, 'Mạng:', 'Network:')} {network.toUpperCase()} •{' '}
+        {tr(lang, 'Không lưu seed/private key • Trao đổi qua QR', 'Zero seed/private keys • Air-gapped QR')}
       </Text>
 
       {/* Khối 1: Theo dõi địa chỉ công khai (Watch-only) */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>1. Theo dõi Ví (Watch-only)</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '1. Theo dõi Ví (Watch-only)', '1. Watch-Only Wallet Setup')}
+        </Text>
 
-        <Text style={styles.label}>Account xPub từ Ví Lạnh (tùy chọn đa địa chỉ 0/1)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Account xPub từ Ví Lạnh (tùy chọn đa địa chỉ 0/1)', 'Account xPub from Cold Wallet (optional multi-address 0/1)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={accountXpub}
           onChangeText={updateAccountXpub}
-          placeholder='xpub1... hoặc JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}'
+          placeholder={tr(
+            lang,
+            'xpub1... hoặc JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}',
+            'xpub1... or JSON {"kind":"CARDANO_XPUB_ACCOUNT",...}'
+          )}
           placeholderTextColor="#777"
           autoCapitalize="none"
         />
         {onScanXpubQr ? (
           <TouchableOpacity style={styles.btnSecondary} onPress={handleScanXpubQr}>
-            <Text style={styles.btnText}>Quét Mã QR Account xPub từ Ví Lạnh</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Quét Mã QR Account xPub từ Ví Lạnh', 'Scan Account xPub QR from Cold Wallet')}
+            </Text>
           </TouchableOpacity>
         ) : null}
         {xpubDerived ? (
           <Text style={styles.statusText}>
             {xpubDerived.valid
-              ? `xPub hợp lệ • Quét ${xpubDerived.pool.addresses.length} địa chỉ (role 0 & 1) • Change: 1/0`
-              : `Lỗi xPub: ${xpubDerived.reason}`}
+              ? tr(
+                  lang,
+                  `xPub hợp lệ • Quét ${xpubDerived.pool.addresses.length} địa chỉ (role 0 & 1) • Change: 1/0`,
+                  `Valid xPub • Tracking ${xpubDerived.pool.addresses.length} addresses (role 0 & 1) • Change: 1/0`
+                )
+              : `${tr(lang, 'Lỗi xPub:', 'xPub Error:')} ${xpubDerived.reason}`}
           </Text>
         ) : null}
 
-        <Text style={styles.label}>Địa chỉ ví công khai (addr1... / addr_test1...)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Địa chỉ ví công khai (addr1... / addr_test1...)', 'Public Base Address (addr1... / addr_test1...)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={watchAddress}
@@ -544,21 +580,23 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
         {watchAddress.trim() ? (
           <>
             <AddressHighlight
-              label="Đối chiếu 6 ký tự đầu/cuối:"
+              label={tr(lang, 'Đối chiếu 6 ký tự đầu/cuối:', 'Verify first/last 6 characters:')}
               address={watchAddress}
             />
             <TouchableOpacity
               style={styles.btnSecondary}
               onPress={() => void handleCopyWatchAddress()}
             >
-              <Text style={styles.btnText}>Copy địa chỉ ví (tự xóa sau 60s)</Text>
+              <Text style={styles.btnText}>
+                {tr(lang, 'Copy địa chỉ ví (tự xóa sau 60s)', 'Copy address (auto-clear in 60s)')}
+              </Text>
             </TouchableOpacity>
           </>
         ) : null}
         {clipboardNotice ? <Text style={styles.statusText}>{clipboardNotice}</Text> : null}
         {externalStakeAddress ? (
           <Text style={styles.infoText}>
-            Stake Addr đồng bộ: {externalStakeAddress.slice(0, 18)}...{externalStakeAddress.slice(-8)}
+            {tr(lang, 'Stake Addr đồng bộ:', 'Synced Stake Addr:')} {externalStakeAddress.slice(0, 18)}...{externalStakeAddress.slice(-8)}
           </Text>
         ) : null}
 
@@ -570,19 +608,23 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
           {isSyncing ? (
             <ActivityIndicator color="#ffffff" size="small" />
           ) : (
-            <Text style={styles.btnText}>Đồng bộ UTXO & Tham số từ Node</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Đồng bộ UTXO & Tham số từ Node', 'Sync UTXOs & Protocol Params from Node')}
+            </Text>
           )}
         </TouchableOpacity>
 
-        {syncStatus ? <Text style={styles.statusText}>{syncStatus}</Text> : null}
+        {syncStatus ? <Text style={styles.statusText}>{localizeNotice(lang, syncStatus)}</Text> : null}
 
         <Text style={styles.infoText}>
-          Số dư khả dụng: {totalWatchAda} ADA ({currentUtxoSource.length} UTXO)
+          {tr(lang, 'Số dư khả dụng:', 'Available Balance:')} {totalWatchAda} ADA ({currentUtxoSource.length} UTXO)
         </Text>
 
         {currentUtxoSource.length === 0 && (
           <>
-            <Text style={styles.label}>UTXO JSON tạm (khi chưa đồng bộ hoặc test offline)</Text>
+            <Text style={styles.label}>
+              {tr(lang, 'UTXO JSON tạm (khi chưa đồng bộ hoặc test offline)', 'Manual UTXO JSON (before sync or offline testing)')}
+            </Text>
             <TextInput
               style={[styles.input, styles.multilineInput]}
               value={manualUtxoJson}
@@ -600,9 +642,11 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
 
       {/* Khối 2: Tạo giao dịch thô & Xuất Mã QR 1 */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>2. Tạo Raw Tx & Xuất Mã QR 1 sang Ví Lạnh</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '2. Tạo Raw Tx & Xuất Mã QR 1 sang Ví Lạnh', '2. Build Raw Tx & Export QR 1 to Cold Wallet')}
+        </Text>
 
-        <Text style={styles.label}>Địa chỉ người nhận</Text>
+        <Text style={styles.label}>{tr(lang, 'Địa chỉ người nhận', 'Recipient Address')}</Text>
         <TextInput
           style={styles.input}
           value={recipientAddress}
@@ -615,13 +659,28 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
           autoCapitalize="none"
         />
         {recipientAddress.trim() ? (
-          <AddressHighlight
-            label="Kiểm tra 6 ký tự đầu/cuối người nhận:"
-            address={recipientAddress}
-          />
+          <>
+            <AddressHighlight
+              label={tr(
+                lang,
+                'Kiểm tra đầu / giữa / cuối & #TAG4 người nhận:',
+                'Verify head / middle / tail & #TAG4:'
+              )}
+              address={recipientAddress}
+            />
+            {recipientPoisonWarning?.matchedAddress ? (
+              <Text style={[styles.statusText, { color: '#f87171', fontWeight: '700' }]}>
+                {tr(
+                  lang,
+                  `CẢNH BÁO ADDRESS POISONING: Địa chỉ nhận gần giống đầu/cuối với ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} nhưng KHÁC phần giữa! Hãy kiểm tra #TAG4 và từng ký tự ở giữa.`,
+                  `ADDRESS POISONING ALERT: Recipient looks like ${recipientPoisonWarning.matchedAddress.slice(0, 12)}...${recipientPoisonWarning.matchedAddress.slice(-8)} at head/tail but DIFFERS in the middle! Verify #TAG4 carefully.`
+                )}
+              </Text>
+            ) : null}
+          </>
         ) : null}
 
-        <Text style={styles.label}>Số lượng ADA chuyển</Text>
+        <Text style={styles.label}>{tr(lang, 'Số lượng ADA chuyển', 'ADA Amount to Send')}</Text>
         <TextInput
           style={styles.input}
           value={amountAdaInput}
@@ -630,11 +689,13 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
             if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
           }}
           keyboardType="decimal-pad"
-          placeholder="Ví dụ: 10.5 (hoặc ~1.5–2 ADA nếu kèm Token)"
+          placeholder={tr(lang, 'Ví dụ: 10.5 (hoặc ~1.5–2 ADA nếu kèm Token)', 'e.g. 10.5 (or ~1.5–2 ADA with Token)')}
           placeholderTextColor="#777"
         />
 
-        <Text style={styles.label}>Đính kèm Native Token / NFT (tùy chọn)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'Đính kèm Native Token / NFT (tùy chọn)', 'Attach Native Token / NFT (optional)')}
+        </Text>
         {availableAssets.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {availableAssets.map((a) => (
@@ -662,7 +723,7 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
             setTokenPolicyIdInput(val);
             if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
           }}
-          placeholder="Policy ID (56 hex) — để trống nếu chỉ chuyển ADA"
+          placeholder={tr(lang, 'Policy ID (56 hex) — để trống nếu chỉ chuyển ADA', 'Policy ID (56 hex) — leave empty for ADA only')}
           placeholderTextColor="#777"
           autoCapitalize="none"
         />
@@ -675,7 +736,7 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
                 setTokenAssetNameHexInput(val);
                 if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
               }}
-              placeholder="Asset Name Hex (ví dụ: 484f534b59)"
+              placeholder={tr(lang, 'Asset Name Hex (ví dụ: 484f534b59)', 'Asset Name Hex (e.g. 484f534b59)')}
               placeholderTextColor="#777"
               autoCapitalize="none"
             />
@@ -687,13 +748,15 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
                 if (rawTxPayload || signedTxHex) clearGeneratedTxFlow();
               }}
               keyboardType="number-pad"
-              placeholder="Số lượng token (số nguyên dương)"
+              placeholder={tr(lang, 'Số lượng token (số nguyên dương)', 'Token quantity (positive integer)')}
               placeholderTextColor="#777"
             />
           </>
         )}
 
-        <Text style={styles.label}>TTL Slot (thời hạn hiệu lực giao dịch)</Text>
+        <Text style={styles.label}>
+          {tr(lang, 'TTL Slot (thời hạn hiệu lực giao dịch)', 'TTL Slot (transaction expiry)')}
+        </Text>
         <TextInput
           style={styles.input}
           value={ttlSlotInput}
@@ -707,7 +770,9 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
         />
 
         <TouchableOpacity style={styles.btnPrimary} onPress={handleBuildRawTxQr}>
-          <Text style={styles.btnText}>Tạo Raw Tx & Xuất Mã QR 1</Text>
+          <Text style={styles.btnText}>
+            {tr(lang, 'Tạo Raw Tx & Xuất Mã QR 1', 'Build Raw Tx & Show QR 1')}
+          </Text>
         </TouchableOpacity>
 
         {rawTxPayload && (
@@ -716,7 +781,7 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
               Tx Body Hash: {rawTxPayload.txBodyHashHex}
             </Text>
             <Text style={styles.infoText}>
-              Phí ước tính: {lovelaceToAdaDisplay(rawTxPayload.feeLovelace)} ADA
+              {tr(lang, 'Phí ước tính:', 'Estimated Fee:')} {lovelaceToAdaDisplay(rawTxPayload.feeLovelace)} ADA
             </Text>
             {onRenderRawQr ? (
               <View style={styles.qrSlot}>{onRenderRawQr(rawQrString)}</View>
@@ -731,11 +796,15 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
 
       {/* Khối 3: Nhận Mã QR 2 (Signed Tx) & Phát sóng */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>3. Quét Mã QR 2 (Signed Tx) & Phát Sóng</Text>
+        <Text style={styles.cardTitle}>
+          {tr(lang, '3. Quét Mã QR 2 (Signed Tx) & Phát Sóng', '3. Scan QR 2 (Signed Tx) & Broadcast')}
+        </Text>
 
         {onOpenQrScanner ? (
           <TouchableOpacity style={styles.btnSecondary} onPress={handleScanSignedQr}>
-            <Text style={styles.btnText}>Mở Camera Quét Mã QR 2 từ Ví Lạnh</Text>
+            <Text style={styles.btnText}>
+              {tr(lang, 'Mở Camera Quét Mã QR 2 từ Ví Lạnh', 'Open Camera to Scan QR 2 from Cold Wallet')}
+            </Text>
           </TouchableOpacity>
         ) : (
           <>
@@ -744,11 +813,15 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
               value={signedQrInput}
               onChangeText={setSignedQrInput}
               multiline
-              placeholder="Dán JSON CARDANO_SIGNED_TX hoặc signedTxHex đã ký từ Ví Lạnh..."
+              placeholder={tr(
+                lang,
+                'Dán JSON CARDANO_SIGNED_TX hoặc signedTxHex đã ký từ Ví Lạnh...',
+                'Paste CARDANO_SIGNED_TX JSON or signedTxHex from Cold Wallet...'
+              )}
               placeholderTextColor="#777"
             />
             <TouchableOpacity style={styles.btnSecondary} onPress={handleScanSignedQr}>
-              <Text style={styles.btnText}>Xác thực Mã QR 2</Text>
+              <Text style={styles.btnText}>{tr(lang, 'Xác thực Mã QR 2', 'Verify QR 2')}</Text>
             </TouchableOpacity>
           </>
         )}
@@ -763,11 +836,13 @@ export const HotWalletScreen: React.FC<HotWalletScreenProps> = ({
           disabled={!signedTxHex || isSubmitting}
         >
           <Text style={styles.btnText}>
-            {isSubmitting ? 'Đang phát sóng...' : 'Phát Sóng Giao Dịch Lên Cardano'}
+            {isSubmitting
+              ? tr(lang, 'Đang phát sóng...', 'Broadcasting...')
+              : tr(lang, 'Phát Sóng Giao Dịch Lên Cardano', 'Broadcast Transaction to Cardano')}
           </Text>
         </TouchableOpacity>
 
-        {submitStatus ? <Text style={styles.statusText}>{submitStatus}</Text> : null}
+        {submitStatus ? <Text style={styles.statusText}>{localizeNotice(lang, submitStatus)}</Text> : null}
       </View>
     </ScrollView>
   );
